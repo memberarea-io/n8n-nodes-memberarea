@@ -1,0 +1,63 @@
+{
+  "name": "n8n-nodes-memberarea",
+  "version": "0.1.0",
+  "description": "n8n community node for MemberArea: manage members, groups, courses, community content, datasets and commerce, and trigger workflows from MemberArea events over the v1 API.",
+  "keywords": [
+    "n8n-community-node-package",
+    "memberarea",
+    "membership",
+    "crm",
+    "e-learning",
+    "community",
+    "automation"
+  ],
+  "license": "MIT",
+  "homepage": "https://memberarea.io",
+  "author": {
+    "name": "MemberArea",
+    "email": "info@calendory.com"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/memberarea/n8n-nodes-memberarea.git"
+  },
+  "engines": {
+    "node": ">=18.10"
+  },
+  "main": "index.js",
+  "scripts": {
+    "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\"",
+    "build": "npm run clean && tsc && gulp build:icons",
+    "dev": "tsc --watch",
+    "format": "prettier nodes credentials --write",
+    "lint": "eslint nodes credentials",
+    "lintfix": "eslint nodes credentials --fix",
+    "prepublishOnly": "npm run build && npm run lint"
+  },
+  "files": [
+    "dist"
+  ],
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "credentials": [
+      "dist/credentials/MemberAreaApi.credentials.js",
+      "dist/credentials/MemberAreaOAuth2Api.credentials.js"
+    ],
+    "nodes": [
+      "dist/nodes/MemberArea/MemberArea.node.js",
+      "dist/nodes/MemberArea/MemberAreaTrigger.node.js"
+    ]
+  },
+  "devDependencies": {
+    "@typescript-eslint/parser": "^7.18.0",
+    "eslint": "^8.57.0",
+    "eslint-plugin-n8n-nodes-base": "^1.16.3",
+    "gulp": "^5.0.0",
+    "n8n-workflow": "*",
+    "prettier": "^3.3.3",
+    "typescript": "^5.5.4"
+  },
+  "peerDependencies": {
+    "n8n-workflow": "*"
+  }
+}
