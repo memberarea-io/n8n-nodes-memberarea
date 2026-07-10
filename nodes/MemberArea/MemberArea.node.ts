@@ -38,6 +38,8 @@ import {
 	subscriptionFields,
 	conversionOperations,
 	conversionFields,
+	affiliateCommissionOperations,
+	affiliateCommissionFields,
 } from './descriptions/CommerceDescription';
 import {
 	communityAreaOperations,
@@ -171,6 +173,7 @@ export class MemberArea implements INodeType {
 					{ name: 'Order', value: 'order' },
 					{ name: 'Subscription', value: 'subscription' },
 					{ name: 'Conversion', value: 'conversion' },
+					{ name: 'Affiliate Commission', value: 'affiliateCommission' },
 					{ name: 'Community Area', value: 'communityArea' },
 					{ name: 'Community Forum', value: 'communityForum' },
 					{ name: 'Community Post', value: 'communityPost' },
@@ -204,6 +207,8 @@ export class MemberArea implements INodeType {
 			...subscriptionFields,
 			...conversionOperations,
 			...conversionFields,
+			...affiliateCommissionOperations,
+			...affiliateCommissionFields,
 			...communityAreaOperations,
 			...communityAreaFields,
 			...communityForumOperations,
@@ -288,6 +293,8 @@ async function routeRequest(
 			return unwrap(
 				await memberAreaApiRequest.call(this, 'POST', '/conversions', buildBody(this, i)),
 			);
+		case 'affiliateCommission':
+			return affiliateCommissionRequest.call(this, operation, i);
 		case 'communityPost':
 			return communityPostRequest.call(this, operation, i);
 		case 'communityComment':
@@ -668,6 +675,22 @@ async function courseRequest(
 		default:
 			throw new NodeOperationError(this.getNode(), `Unsupported operation "${operation}"`);
 	}
+}
+
+async function affiliateCommissionRequest(
+	this: IExecuteFunctions,
+	operation: string,
+	i: number,
+): Promise<IDataObject | IDataObject[]> {
+	if (operation === 'getAll') {
+		const filters = this.getNodeParameter('filters', i, {}) as IDataObject;
+		const qs: IDataObject = {};
+		if (filters.status) qs.status = filters.status;
+		if (filters.affiliateCode) qs.affiliate_code = filters.affiliateCode;
+		if (filters.isTest !== undefined) qs.is_test = filters.isTest;
+		return getMany(this, '/affiliates/commissions', i, qs);
+	}
+	throw new NodeOperationError(this.getNode(), `Unsupported operation "${operation}"`);
 }
 
 async function communityPostRequest(

@@ -78,3 +78,63 @@ export const conversionOperations: INodeProperties[] = [
 export const conversionFields: INodeProperties[] = [
 	bodyFieldsCollection('conversion', ['create']),
 ];
+
+export const affiliateCommissionOperations: INodeProperties[] = [
+	{
+		displayName: 'Operation',
+		name: 'operation',
+		type: 'options',
+		noDataExpression: true,
+		displayOptions: { show: { resource: ['affiliateCommission'] } },
+		options: [
+			{
+				name: 'Get Many',
+				value: 'getAll',
+				action: 'Get many affiliate commissions',
+				description: 'Retrieve many affiliate commissions',
+			},
+		],
+		default: 'getAll',
+	},
+];
+
+export const affiliateCommissionFields: INodeProperties[] = [
+	{
+		displayName: 'Filters',
+		name: 'filters',
+		type: 'collection',
+		placeholder: 'Add Filter',
+		default: {},
+		displayOptions: { show: { resource: ['affiliateCommission'], operation: ['getAll'] } },
+		options: [
+			{
+				displayName: 'Status',
+				name: 'status',
+				type: 'options',
+				default: 'pending',
+				description: 'Filter commissions by lifecycle status',
+				options: [
+					{ name: 'Pending', value: 'pending' },
+					{ name: 'Locked', value: 'locked' },
+					{ name: 'Paid', value: 'paid' },
+					{ name: 'Reversed', value: 'reversed' },
+				],
+			},
+			{
+				displayName: 'Affiliate Code',
+				name: 'affiliateCode',
+				type: 'string',
+				default: '',
+				description: 'Filter commissions to a single affiliate code',
+			},
+			{
+				displayName: 'Is Test',
+				name: 'isTest',
+				type: 'boolean',
+				default: false,
+				description: 'Whether to return only test mode commissions',
+			},
+		],
+	},
+	...paginationFields('affiliateCommission'),
+];
