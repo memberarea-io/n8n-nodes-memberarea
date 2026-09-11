@@ -1,6 +1,6 @@
 # n8n-nodes-memberarea
 
-n8n community node for [MemberArea](https://memberarea.io). It talks to the MemberArea v1 REST API and lets you automate members, groups, courses, community content, datasets and commerce, and start workflows from MemberArea events.
+n8n community node for [MemberArea](https://memberarea.io/integrations-api?source=n8n), the membership platform for courses, community, payments and a member CRM under one login. No MemberArea account yet? [Start a free 14-day trial](https://app.memberarea.io/signup?source=n8n), no credit card needed. It talks to the MemberArea v1 REST API and lets you automate members, groups, courses, community content, datasets and commerce, and start workflows from MemberArea events.
 
 This package ships two nodes:
 
@@ -85,3 +85,9 @@ Requires n8n with `n8nNodesApiVersion` 1 and Node.js 18.10 or newer.
 ## License
 
 MIT
+
+## Support
+
+- Help center: https://help.memberarea.io
+- API reference and integration overview: https://memberarea.io/integrations-api?source=n8n
+- Questions and bug reports: support@memberarea.io
