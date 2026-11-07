@@ -19,26 +19,23 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/memberarea/n8n-nodes-memberarea.git"
+    "url": "git+https://github.com/memberarea-io/n8n-nodes-memberarea.git"
   },
-  "engines": {
-    "node": ">=18.10"
-  },
-  "main": "index.js",
   "scripts": {
-    "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\"",
-    "build": "npm run clean && tsc && gulp build:icons",
-    "dev": "tsc --watch",
-    "format": "prettier nodes credentials --write",
-    "lint": "eslint nodes credentials",
-    "lintfix": "eslint nodes credentials --fix",
-    "prepublishOnly": "npm run build && npm run lint"
+    "build": "n8n-node build",
+    "build:watch": "tsc --watch",
+    "dev": "n8n-node dev",
+    "lint": "n8n-node lint",
+    "lint:fix": "n8n-node lint --fix",
+    "release": "n8n-node release",
+    "prepublishOnly": "n8n-node prerelease"
   },
   "files": [
     "dist"
   ],
   "n8n": {
     "n8nNodesApiVersion": 1,
+    "strict": true,
     "credentials": [
       "dist/credentials/MemberAreaApi.credentials.js",
       "dist/credentials/MemberAreaOAuth2Api.credentials.js"
@@ -49,13 +46,14 @@
     ]
   },
   "devDependencies": {
-    "@typescript-eslint/parser": "^7.18.0",
-    "eslint": "^8.57.0",
-    "eslint-plugin-n8n-nodes-base": "^1.16.3",
-    "gulp": "^5.0.0",
-    "n8n-workflow": "*",
-    "prettier": "^3.3.3",
-    "typescript": "^5.5.4"
+    "@n8n/node-cli": "0.55.5",
+    "@types/node": "22.19.0",
+    "eslint": "9.39.4",
+    "ignore": "7.0.5",
+    "n8n-workflow": "2.16.0",
+    "prettier": "3.8.3",
+    "release-it": "20.2.0",
+    "typescript": "5.9.3"
   },
   "peerDependencies": {
     "n8n-workflow": "*"

@@ -4,6 +4,9 @@ import {
 	INodeExecutionData,
 	INodeType,
 	INodeTypeDescription,
+	JsonObject,
+	NodeApiError,
+	NodeConnectionTypes,
 	NodeOperationError,
 } from 'n8n-workflow';
 
@@ -81,8 +84,8 @@ function buildBody(ctx: IExecuteFunctions, itemIndex: number): IDataObject {
 	return body;
 }
 
-function unwrap(response: any): IDataObject {
-	const data = response?.data ?? response;
+function unwrap(response: unknown): IDataObject {
+	const data = (response as IDataObject | undefined)?.data ?? response;
 	return (data ?? { success: true }) as IDataObject;
 }
 
@@ -120,7 +123,7 @@ export class MemberArea implements INodeType {
 	description: INodeTypeDescription = {
 		displayName: 'MemberArea',
 		name: 'memberArea',
-		icon: 'file:memberarea.svg',
+		icon: { light: 'file:../../icons/memberarea.svg', dark: 'file:../../icons/memberarea.dark.svg' },
 		group: ['transform'],
 		version: 1,
 		subtitle: '={{$parameter["operation"] + ": " + $parameter["resource"]}}',
@@ -128,8 +131,8 @@ export class MemberArea implements INodeType {
 		defaults: {
 			name: 'MemberArea',
 		},
-		inputs: ['main'],
-		outputs: ['main'],
+		inputs: [NodeConnectionTypes.Main],
+		outputs: [NodeConnectionTypes.Main],
 		credentials: [
 			{
 				name: 'memberAreaApi',
@@ -160,25 +163,25 @@ export class MemberArea implements INodeType {
 				noDataExpression: true,
 				default: 'member',
 				options: [
-					{ name: 'Member', value: 'member' },
-					{ name: 'Tag', value: 'tag' },
-					{ name: 'Lead', value: 'lead' },
-					{ name: 'Group', value: 'group' },
-					{ name: 'Global Field', value: 'globalField' },
-					{ name: 'Custom Field', value: 'customField' },
-					{ name: 'Dataset', value: 'dataset' },
-					{ name: 'Course', value: 'course' },
-					{ name: 'Event', value: 'event' },
-					{ name: 'Product', value: 'product' },
-					{ name: 'Order', value: 'order' },
-					{ name: 'Subscription', value: 'subscription' },
-					{ name: 'Conversion', value: 'conversion' },
 					{ name: 'Affiliate Commission', value: 'affiliateCommission' },
 					{ name: 'Community Area', value: 'communityArea' },
+					{ name: 'Community Badge', value: 'communityBadge' },
+					{ name: 'Community Comment', value: 'communityComment' },
 					{ name: 'Community Forum', value: 'communityForum' },
 					{ name: 'Community Post', value: 'communityPost' },
-					{ name: 'Community Comment', value: 'communityComment' },
-					{ name: 'Community Badge', value: 'communityBadge' },
+					{ name: 'Conversion', value: 'conversion' },
+					{ name: 'Course', value: 'course' },
+					{ name: 'Custom Field', value: 'customField' },
+					{ name: 'Dataset', value: 'dataset' },
+					{ name: 'Event', value: 'event' },
+					{ name: 'Global Field', value: 'globalField' },
+					{ name: 'Group', value: 'group' },
+					{ name: 'Lead', value: 'lead' },
+					{ name: 'Member', value: 'member' },
+					{ name: 'Order', value: 'order' },
+					{ name: 'Product', value: 'product' },
+					{ name: 'Subscription', value: 'subscription' },
+					{ name: 'Tag', value: 'tag' },
 				],
 			},
 			...memberOperations,
@@ -220,6 +223,7 @@ export class MemberArea implements INodeType {
 			...communityBadgeOperations,
 			...communityBadgeFields,
 		],
+		usableAsTool: true,
 	};
 
 	async execute(this: IExecuteFunctions): Promise<INodeExecutionData[][]> {
@@ -245,7 +249,10 @@ export class MemberArea implements INodeType {
 					});
 					continue;
 				}
-				throw error;
+				if (error instanceof NodeOperationError) {
+					throw new NodeOperationError(this.getNode(), error, { itemIndex: i });
+				}
+				throw new NodeApiError(this.getNode(), error as JsonObject, { itemIndex: i });
 			}
 		}
 
@@ -598,8 +605,10 @@ async function datasetRequest(
 		if (typeof raw === 'string') {
 			try {
 				return JSON.parse(raw || '{}') as IDataObject;
-			} catch (error) {
-				throw new NodeOperationError(this.getNode(), 'Row Data must be valid JSON');
+			} catch {
+				throw new NodeOperationError(this.getNode(), 'Row Data must be valid JSON', {
+					itemIndex: i,
+				});
 			}
 		}
 		return raw;

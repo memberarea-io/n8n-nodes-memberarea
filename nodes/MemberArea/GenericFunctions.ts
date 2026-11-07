@@ -24,7 +24,7 @@ export async function memberAreaApiRequest(
 	endpoint: string,
 	body: IDataObject = {},
 	qs: IDataObject = {},
-): Promise<any> {
+): Promise<IDataObject> {
 	const authentication = this.getNodeParameter('authentication', 0) as string;
 	const credentialType =
 		authentication === 'oAuth2' ? 'memberAreaOAuth2Api' : 'memberAreaApi';
@@ -53,11 +53,11 @@ export async function memberAreaApiRequest(
 	}
 
 	try {
-		return await this.helpers.httpRequestWithAuthentication.call(
+		return (await this.helpers.httpRequestWithAuthentication.call(
 			this,
 			credentialType,
 			options,
-		);
+		)) as IDataObject;
 	} catch (error) {
 		throw new NodeApiError(this.getNode(), error as JsonObject);
 	}
@@ -69,8 +69,8 @@ export async function memberAreaApiRequestAllItems(
 	endpoint: string,
 	body: IDataObject = {},
 	qs: IDataObject = {},
-): Promise<any[]> {
-	const items: any[] = [];
+): Promise<IDataObject[]> {
+	const items: IDataObject[] = [];
 	let page = 1;
 	const perPage = 100;
 
@@ -83,7 +83,7 @@ export async function memberAreaApiRequestAllItems(
 
 		const data = (response?.data ?? response) as unknown;
 		if (Array.isArray(data)) {
-			items.push(...data);
+			items.push(...(data as IDataObject[]));
 		} else {
 			break;
 		}
@@ -103,7 +103,7 @@ export async function memberAreaApiRequestAllItems(
 }
 
 export function toOptions(
-	items: any[],
+	items: IDataObject[],
 	nameKey = 'name',
 	valueKey = 'uuid',
 ): Array<{ name: string; value: string }> {

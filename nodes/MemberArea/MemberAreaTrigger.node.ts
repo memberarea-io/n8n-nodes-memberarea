@@ -6,6 +6,7 @@ import {
 	INodeTypeDescription,
 	IWebhookFunctions,
 	IWebhookResponseData,
+	NodeConnectionTypes,
 } from 'n8n-workflow';
 
 import { memberAreaApiRequest, memberAreaApiRequestAllItems } from './GenericFunctions';
@@ -44,7 +45,7 @@ export class MemberAreaTrigger implements INodeType {
 	description: INodeTypeDescription = {
 		displayName: 'MemberArea Trigger',
 		name: 'memberAreaTrigger',
-		icon: 'file:memberarea.svg',
+		icon: { light: 'file:../../icons/memberarea.svg', dark: 'file:../../icons/memberarea.dark.svg' },
 		group: ['trigger'],
 		version: 1,
 		subtitle: '={{$parameter["event"]}}',
@@ -53,7 +54,7 @@ export class MemberAreaTrigger implements INodeType {
 			name: 'MemberArea Trigger',
 		},
 		inputs: [],
-		outputs: ['main'],
+		outputs: [NodeConnectionTypes.Main],
 		credentials: [
 			{
 				name: 'memberAreaApi',
@@ -144,6 +145,10 @@ export class MemberAreaTrigger implements INodeType {
 					try {
 						await memberAreaApiRequest.call(this, 'DELETE', `/hooks/${subscriptionId}`);
 					} catch (error) {
+						this.logger.warn('MemberArea webhook subscription could not be deleted', {
+							subscriptionId,
+							error: (error as Error).message,
+						});
 						return false;
 					}
 					delete staticData.subscriptionId;
@@ -188,7 +193,7 @@ function signaturesMatch(received: string, expected: string): boolean {
 	}
 	try {
 		return timingSafeEqual(Buffer.from(received, 'hex'), Buffer.from(expected, 'hex'));
-	} catch (error) {
+	} catch {
 		return false;
 	}
 }

@@ -2,6 +2,7 @@ import {
 	IAuthenticateGeneric,
 	ICredentialTestRequest,
 	ICredentialType,
+	Icon,
 	INodeProperties,
 } from 'n8n-workflow';
 
@@ -9,6 +10,8 @@ export class MemberAreaApi implements ICredentialType {
 	name = 'memberAreaApi';
 
 	displayName = 'MemberArea API';
+
+	icon: Icon = { light: 'file:../icons/memberarea.svg', dark: 'file:../icons/memberarea.dark.svg' };
 
 	documentationUrl = 'https://api.memberarea.io/v1/openapi.json';
 

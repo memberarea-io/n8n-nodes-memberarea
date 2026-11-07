@@ -1,4 +1,4 @@
-import { ICredentialType, INodeProperties } from 'n8n-workflow';
+import { ICredentialType, Icon, INodeProperties } from 'n8n-workflow';
 
 const scopes = [
 	'members:read',
@@ -25,6 +25,8 @@ export class MemberAreaOAuth2Api implements ICredentialType {
 	extends = ['oAuth2Api'];
 
 	displayName = 'MemberArea OAuth2 API';
+
+	icon: Icon = { light: 'file:../icons/memberarea.svg', dark: 'file:../icons/memberarea.dark.svg' };
 
 	documentationUrl = 'https://api.memberarea.io/v1/openapi.json';
 

@@ -114,9 +114,9 @@ export const affiliateCommissionFields: INodeProperties[] = [
 				default: 'pending',
 				description: 'Filter commissions by lifecycle status',
 				options: [
-					{ name: 'Pending', value: 'pending' },
 					{ name: 'Locked', value: 'locked' },
 					{ name: 'Paid', value: 'paid' },
+					{ name: 'Pending', value: 'pending' },
 					{ name: 'Reversed', value: 'reversed' },
 				],
 			},
