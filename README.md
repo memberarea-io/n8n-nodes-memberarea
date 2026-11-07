@@ -99,8 +99,6 @@ Members get access to everything the group unlocks as soon as step 4 runs.
 | Subscription Created | `subscription.created` |
 | Subscription Payment Failed | `subscription.payment_failed` |
 | Subscription Renewed | `subscription.renewed` |
-| API Key | `apiKey` |
-| OAuth2 | `oAuth2` |
 
 ## Resources and operations
 

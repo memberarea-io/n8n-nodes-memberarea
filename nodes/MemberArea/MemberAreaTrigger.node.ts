@@ -6,6 +6,7 @@ import {
 	INodeTypeDescription,
 	IWebhookFunctions,
 	IWebhookResponseData,
+	NodeApiError,
 	NodeConnectionTypes,
 } from 'n8n-workflow';
 
@@ -114,11 +115,16 @@ export class MemberAreaTrigger implements INodeType {
 				const subscriptions = await memberAreaApiRequestAllItems.call(this, 'GET', '/hooks');
 				const staticData = this.getWorkflowStaticData('node');
 				for (const sub of subscriptions) {
-					if (sub.target_url === webhookUrl && sub.event === event) {
-						staticData.subscriptionId = sub.uuid;
+					if (sub.target_url !== webhookUrl || sub.event !== event) {
+						continue;
+					}
+					if (staticData.secret && staticData.subscriptionId === sub.uuid) {
 						return true;
 					}
+					await memberAreaApiRequest.call(this, 'DELETE', `/hooks/${sub.uuid}`);
 				}
+				delete staticData.subscriptionId;
+				delete staticData.secret;
 				return false;
 			},
 
@@ -145,6 +151,11 @@ export class MemberAreaTrigger implements INodeType {
 					try {
 						await memberAreaApiRequest.call(this, 'DELETE', `/hooks/${subscriptionId}`);
 					} catch (error) {
+						if (error instanceof NodeApiError && error.httpCode === '404') {
+							delete staticData.subscriptionId;
+							delete staticData.secret;
+							return true;
+						}
 						this.logger.warn('MemberArea webhook subscription could not be deleted', {
 							subscriptionId,
 							error: (error as Error).message,
@@ -166,18 +177,19 @@ export class MemberAreaTrigger implements INodeType {
 		if (verifySignature) {
 			const staticData = this.getWorkflowStaticData('node');
 			const secret = staticData.secret as string | undefined;
-			if (secret) {
-				const req = this.getRequestObject();
-				const headers = this.getHeaderData() as IDataObject;
-				const signature = (headers['x-maio-signature'] as string) || '';
-				const rawBody = (req as unknown as { rawBody?: Buffer }).rawBody;
-				const payload =
-					rawBody instanceof Buffer ? rawBody.toString('utf8') : JSON.stringify(bodyData);
-				const expected = createHmac('sha256', secret).update(payload).digest('hex');
+			if (!secret) {
+				return {};
+			}
+			const req = this.getRequestObject();
+			const headers = this.getHeaderData() as IDataObject;
+			const signature = (headers['x-maio-signature'] as string) || '';
+			const rawBody = (req as unknown as { rawBody?: Buffer }).rawBody;
+			const payload =
+				rawBody instanceof Buffer ? rawBody.toString('utf8') : JSON.stringify(bodyData);
+			const expected = createHmac('sha256', secret).update(payload).digest('hex');
 
-				if (!signaturesMatch(signature, expected)) {
-					return {};
-				}
+			if (!signaturesMatch(signature, expected)) {
+				return {};
 			}
 		}
 

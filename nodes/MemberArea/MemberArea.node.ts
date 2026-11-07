@@ -249,10 +249,14 @@ export class MemberArea implements INodeType {
 					});
 					continue;
 				}
-				if (error instanceof NodeOperationError) {
-					throw new NodeOperationError(this.getNode(), error, { itemIndex: i });
+				if (error instanceof NodeApiError) {
+					error.context.itemIndex = i;
+					throw new NodeApiError(this.getNode(), error as unknown as JsonObject);
 				}
-				throw new NodeApiError(this.getNode(), error as JsonObject, { itemIndex: i });
+				if (error instanceof NodeOperationError) {
+					error.context.itemIndex = i;
+				}
+				throw new NodeOperationError(this.getNode(), error as Error, { itemIndex: i });
 			}
 		}
 
