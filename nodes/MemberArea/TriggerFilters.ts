@@ -64,10 +64,9 @@ export function withAppStep(filters: HookFilters, stepName: string): HookFilters
 }
 
 function canonical(filters: unknown): string {
-	if (!filters || typeof filters !== 'object' || Array.isArray(filters)) {
-		return '{}';
-	}
-	const entries = Object.entries(filters as IDataObject)
+	const source =
+		filters && typeof filters === 'object' && !Array.isArray(filters) ? (filters as IDataObject) : {};
+	const entries = Object.entries(source)
 		.map(([path, value]): [string, string[]] => [
 			path,
 			(Array.isArray(value) ? value : [value]).map((single) => String(single)).sort(),

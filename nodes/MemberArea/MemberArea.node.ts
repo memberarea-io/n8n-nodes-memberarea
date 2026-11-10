@@ -91,7 +91,10 @@ function buildBody(ctx: IExecuteFunctions, itemIndex: number): IDataObject {
 
 function unwrap(response: unknown): IDataObject {
 	const data = (response as IDataObject | undefined)?.data ?? response;
-	return (data ?? { success: true }) as IDataObject;
+	if (data === undefined || data === null || data === '') {
+		return { success: true };
+	}
+	return data as IDataObject;
 }
 
 async function getMany(
