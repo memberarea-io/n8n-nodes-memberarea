@@ -138,3 +138,23 @@ export const affiliateCommissionFields: INodeProperties[] = [
 	},
 	...paginationFields('affiliateCommission'),
 ];
+
+export const bundleOperations: INodeProperties[] = [
+	{
+		displayName: 'Operation',
+		name: 'operation',
+		type: 'options',
+		noDataExpression: true,
+		displayOptions: { show: { resource: ['bundle'] } },
+		options: [
+			{ name: 'Get', value: 'get', action: 'Get a bundle', description: 'Retrieve a single bundle' },
+			{ name: 'Get Many', value: 'getAll', action: 'Get many bundles', description: 'Retrieve many bundles' },
+		],
+		default: 'getAll',
+	},
+];
+
+export const bundleFields: INodeProperties[] = [
+	idField('bundle', ['get'], 'Bundle ID', 'id', 'UUID of the bundle'),
+	...paginationFields('bundle'),
+];

@@ -6,7 +6,7 @@ The package talks to the MemberArea v1 REST API. It lets you automate members, g
 
 It ships two nodes:
 
-- **MemberArea** (action node): read and write members, tags, leads, groups, global and custom fields, datasets, courses, events, products, orders, subscriptions, conversions, affiliate commissions and community content. The node can also be used as a tool by the n8n AI Agent.
+- **MemberArea** (action node): read and write members, contacts, tags, leads, groups, global and custom fields, datasets, courses with enrollment and progress, events with registrations and check-in, bundle access, products, orders, subscriptions, conversions, affiliate commissions, automations and community content. The node can also be used as a tool by the n8n AI Agent.
 - **MemberArea Trigger**: subscribes to a MemberArea event through the `/hooks` REST hook API and starts a workflow when the event fires. Every delivery is verified with the `X-Maio-Signature` header (HMAC-SHA256 over the raw body, keyed with the subscription secret).
 
 ## Installation
@@ -45,6 +45,8 @@ Use OAuth2 when a workspace owner should approve the connection in the browser i
 4. Save and copy the **Client ID** and the **Client Secret**. The secret is shown only once.
 5. Paste both into the n8n credential and click **Connect my account**. Approve the workspace in the MemberArea consent screen.
 
+The credential asks for every permission the node can use. MemberArea grants only the ones you selected on the OAuth app, so an operation outside that selection answers with a missing scope error.
+
 OAuth apps are available on every paid MemberArea plan. The supported grants are `authorization_code` and `refresh_token`. You can revoke a connection at any time under **Settings > OAuth Apps**.
 
 ## Example workflows
@@ -60,8 +62,8 @@ Activate the workflow. n8n registers the hook in MemberArea and removes it again
 ### Give buyers from an external shop access to a course group
 
 1. **Webhook** (or the trigger node of your shop system) that receives the paid order with the buyer's email and name.
-2. **MemberArea**, resource **Member**, operation **Get Many**, filter **Search** set to the buyer's email, **Limit** 1.
-3. **If** the previous node returned no item:
+2. **MemberArea**, resource **Member**, operation **Get by Email** with the buyer's email, **Settings > On Error** set to **Continue**.
+3. **If** the previous node returned an error (no member with that email):
    - true branch: **MemberArea**, resource **Member**, operation **Create** with first name, last name and email.
 4. **MemberArea**, resource **Group**, operation **Add Member**, with the UUID of your course group and the member UUID from step 2 or 3.
 5. Optional: **MemberArea**, resource **Member**, operation **Add Tag** to mark the purchase source.
@@ -72,53 +74,86 @@ Members get access to everything the group unlocks as soon as step 4 runs.
 
 | Event | Hook name |
 | --- | --- |
+| Affiliate Commission Approved | `affiliate.commission.approved` |
 | Affiliate Commission Created | `affiliate.commission.created` |
+| Affiliate Created | `affiliate.created` |
 | Affiliate Payout Paid | `affiliate.payout.paid` |
 | Community Badge Earned | `community.badge_earned` |
+| Community Comment Created | `community.comment_created` |
 | Community Level Up | `community.level_up` |
 | Community Post Created | `community.post_created` |
+| Contact Created | `contact.created` |
+| Course Access Granted | `course.access_granted` |
+| Course Access Revoked | `course.access_revoked` |
 | Course Completed | `course.completed` |
 | Dataset Row Created | `dataset.row_created` |
 | Dataset Row Updated | `dataset.row_updated` |
 | Event Attended | `event.attended` |
 | Event Registered | `event.registered` |
+| Event Registration Cancelled | `event.registration_cancelled` |
 | Form Submitted | `form.submitted` |
 | Funnel Completed | `funnel.completed` |
+| Inbox Message Received | `inbox.message_received` |
+| Inbox Ticket Created | `inbox.ticket_created` |
 | Invoice Paid | `invoice.paid` |
 | Lead Created | `lead.created` |
 | Lesson Completed | `lesson.completed` |
+| Member Deleted | `member.deleted` |
 | Member Field Changed | `member.field_changed` |
 | Member Logged In | `member.login` |
 | Member Signed Up | `member.signup` |
 | Member Tag Added | `member.tag_added` |
 | Member Tag Removed | `member.tag_removed` |
+| Member Updated | `member.updated` |
 | Order Paid | `order.paid` |
+| Order Payment Failed | `order.payment_failed` |
+| Order Payment Pending | `order.payment_pending` |
 | Popup Interacted | `popup.interacted` |
 | Refund Created | `refund.created` |
 | Subscription Cancelled | `subscription.cancelled` |
 | Subscription Created | `subscription.created` |
+| Subscription Expired | `subscription.expired` |
+| Subscription Paused | `subscription.paused` |
 | Subscription Payment Failed | `subscription.payment_failed` |
 | Subscription Renewed | `subscription.renewed` |
+| Subscription Resumed | `subscription.resumed` |
+
+### Trigger filters
+
+Add **Filters** to the trigger to start the workflow only for matching deliveries. Each filter is a dot path into the event payload and the value it must have, for example:
+
+| Path | Value | Effect |
+| --- | --- | --- |
+| `course.id` | UUID of a course | Course Completed fires only for that course |
+| `event.id` | UUID of an event | Event Registered fires only for that event |
+| `tag.id` | UUID of a tag | Member Tag Added fires only for that tag |
+| `dataset.id` | UUID of a dataset | Dataset Row Created fires only for that dataset |
+
+Add the same path twice to accept either value. A trigger takes up to five different paths, MemberArea checks them before it sends the delivery. Changing the filters re-registers the hook when the workflow is activated again.
 
 ## Resources and operations
 
 | Resource | Operations |
 | --- | --- |
-| Member | Create, Get, Get Many, Update, Delete, Add Tag, Remove Tag, Get Custom Fields, Set Custom Field |
+| Member | Create, Get, Get by Email, Get Many, Update, Delete, Add Tag, Remove Tag, Get Custom Fields, Set Custom Field, Create Login Link, Grant Bundle Access, Revoke Bundle Access |
+| Contact | Create, Get, Get Many, Update, Delete, Add Tag, Remove Tag |
 | Tag | Create, Get, Get Many, Delete |
 | Lead | Get, Get Many, Update |
 | Group | Create, Get, Get Many, Update, Delete, Get Members, Add Member, Remove Member |
 | Global Field | Create, Get, Get Many, Update, Set Value, Delete |
 | Custom Field | Get, Get Many |
 | Dataset | Get Many, Get Many Rows, Get Row, Create Row, Update Row, Delete Row |
-| Course | Get, Get Many, Get Modules |
-| Event | Get, Get Many |
-| Product, Order, Subscription | Get, Get Many |
+| Course | Get, Get Many, Get Modules, Get Lessons, Enroll Member, Unenroll Member, Complete Lesson, Mark Course Completed, Reset Member Progress, Get Member Progress |
+| Event | Get, Get Many, Get Registrations, Register Member, Cancel Registration, Check In Member |
+| Product, Bundle, Order, Subscription | Get, Get Many |
 | Conversion | Create |
 | Affiliate Commission | Get Many |
+| Automation | Get, Get Many, Get Runs, Start |
 | Community Area, Forum, Badge | Create, Get, Get Many, Update, Delete |
 | Community Post | Create, Get, Get Many, Update, Delete, Get Comments, Create Comment |
 | Community Comment | Get, Update, Delete |
+
+Each operation needs the matching permission on the API key or OAuth app: for example `courses:write` to enroll, `events:write` to register or check in, `payments:write` for bundle access, `contacts:write` for contacts, `members:login` for login links and `automations:trigger` to start an automation.
 
 ## Compatibility
 

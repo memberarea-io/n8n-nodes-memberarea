@@ -8,38 +8,56 @@ import {
 	IWebhookResponseData,
 	NodeApiError,
 	NodeConnectionTypes,
+	NodeOperationError,
 } from 'n8n-workflow';
 
 import { memberAreaApiRequest, memberAreaApiRequestAllItems } from './GenericFunctions';
+import { buildHookFilters, HookFilters, sameFilters } from './TriggerFilters';
 
 const eventOptions = [
+	{ name: 'Affiliate Commission Approved', value: 'affiliate.commission.approved', description: 'An affiliate commission was approved and is ready for payout' },
 	{ name: 'Affiliate Commission Created', value: 'affiliate.commission.created', description: 'An affiliate commission was created' },
+	{ name: 'Affiliate Created', value: 'affiliate.created', description: 'A new affiliate joined the partner program' },
 	{ name: 'Affiliate Payout Paid', value: 'affiliate.payout.paid', description: 'An affiliate payout was marked as paid' },
 	{ name: 'Community Badge Earned', value: 'community.badge_earned', description: 'A member earned a community badge' },
+	{ name: 'Community Comment Created', value: 'community.comment_created', description: 'A comment was posted in the community' },
 	{ name: 'Community Level Up', value: 'community.level_up', description: 'A member reached a new community level' },
 	{ name: 'Community Post Created', value: 'community.post_created', description: 'A community post was published' },
+	{ name: 'Contact Created', value: 'contact.created', description: 'A new audience contact was created' },
+	{ name: 'Course Access Granted', value: 'course.access_granted', description: 'A member was given access to a course' },
+	{ name: 'Course Access Revoked', value: 'course.access_revoked', description: 'A member lost access to a course' },
 	{ name: 'Course Completed', value: 'course.completed', description: 'A member completed a course' },
 	{ name: 'Dataset Row Created', value: 'dataset.row_created', description: 'A dataset row was created' },
 	{ name: 'Dataset Row Updated', value: 'dataset.row_updated', description: 'A dataset row was updated' },
 	{ name: 'Event Attended', value: 'event.attended', description: 'A member was checked in or attended an event' },
 	{ name: 'Event Registered', value: 'event.registered', description: 'A member registered for an event' },
+	{ name: 'Event Registration Cancelled', value: 'event.registration_cancelled', description: 'A member cancelled an event registration' },
 	{ name: 'Form Submitted', value: 'form.submitted', description: 'Any form was submitted, including partial submits' },
 	{ name: 'Funnel Completed', value: 'funnel.completed', description: 'A multi step funnel reached its final step' },
+	{ name: 'Inbox Message Received', value: 'inbox.message_received', description: 'A new inbound inbox message arrived' },
+	{ name: 'Inbox Ticket Created', value: 'inbox.ticket_created', description: 'A support ticket was created' },
 	{ name: 'Invoice Paid', value: 'invoice.paid', description: 'An invoice was issued or paid' },
 	{ name: 'Lead Created', value: 'lead.created', description: 'A new lead was submitted' },
 	{ name: 'Lesson Completed', value: 'lesson.completed', description: 'A member completed a lesson' },
+	{ name: 'Member Deleted', value: 'member.deleted', description: 'A member was removed from the business or erased' },
 	{ name: 'Member Field Changed', value: 'member.field_changed', description: 'A member custom field value changed' },
 	{ name: 'Member Logged In', value: 'member.login', description: 'A member logged in' },
 	{ name: 'Member Signed Up', value: 'member.signup', description: 'A new member signed up' },
 	{ name: 'Member Tag Added', value: 'member.tag_added', description: 'A tag was added to a member' },
 	{ name: 'Member Tag Removed', value: 'member.tag_removed', description: 'A tag was removed from a member' },
+	{ name: 'Member Updated', value: 'member.updated', description: 'A member changed name, email, language or status' },
 	{ name: 'Order Paid', value: 'order.paid', description: 'An order was paid' },
+	{ name: 'Order Payment Failed', value: 'order.payment_failed', description: 'An order payment was declined, including after it was booked as paid' },
+	{ name: 'Order Payment Pending', value: 'order.payment_pending', description: 'A deferred payment such as SEPA or Klarna was authorised and is settling' },
 	{ name: 'Popup Interacted', value: 'popup.interacted', description: 'A visitor submitted a popup' },
 	{ name: 'Refund Created', value: 'refund.created', description: 'A refund was issued' },
 	{ name: 'Subscription Cancelled', value: 'subscription.cancelled', description: 'A subscription was cancelled' },
 	{ name: 'Subscription Created', value: 'subscription.created', description: 'A subscription was created' },
+	{ name: 'Subscription Expired', value: 'subscription.expired', description: 'A subscription ended and access expired' },
+	{ name: 'Subscription Paused', value: 'subscription.paused', description: 'A subscription was paused' },
 	{ name: 'Subscription Payment Failed', value: 'subscription.payment_failed', description: 'A subscription payment failed and is past due' },
 	{ name: 'Subscription Renewed', value: 'subscription.renewed', description: 'A subscription renewed with a recurring payment' },
+	{ name: 'Subscription Resumed', value: 'subscription.resumed', description: 'A paused subscription was resumed' },
 ];
 
 export class MemberAreaTrigger implements INodeType {
@@ -97,6 +115,40 @@ export class MemberAreaTrigger implements INodeType {
 				options: eventOptions,
 			},
 			{
+				displayName: 'Filters',
+				name: 'filters',
+				type: 'fixedCollection',
+				placeholder: 'Add Filter',
+				typeOptions: { multipleValues: true },
+				default: {},
+				description:
+					'Only start the workflow when the event payload matches. Add the same path twice to accept either value. Up to 5 different paths.',
+				options: [
+					{
+						name: 'filter',
+						displayName: 'Filter',
+						values: [
+							{
+								displayName: 'Path',
+								name: 'path',
+								type: 'string',
+								default: '',
+								placeholder: 'member.email',
+								description:
+									'Dot path into the event payload, for example member.email or course.name. A past execution of this trigger shows every path the event sends.',
+							},
+							{
+								displayName: 'Value',
+								name: 'value',
+								type: 'string',
+								default: '',
+								description: 'Value the path must have. Use true or false for flags.',
+							},
+						],
+					},
+				],
+			},
+			{
 				displayName: 'Verify Signature',
 				name: 'verifySignature',
 				type: 'boolean',
@@ -112,13 +164,19 @@ export class MemberAreaTrigger implements INodeType {
 			async checkExists(this: IHookFunctions): Promise<boolean> {
 				const webhookUrl = this.getNodeWebhookUrl('default') as string;
 				const event = this.getNodeParameter('event') as string;
+				const filters = hookFilters(this);
 				const subscriptions = await memberAreaApiRequestAllItems.call(this, 'GET', '/hooks');
 				const staticData = this.getWorkflowStaticData('node');
 				for (const sub of subscriptions) {
-					if (sub.target_url !== webhookUrl || sub.event !== event) {
+					if (sub.target_url !== webhookUrl) {
 						continue;
 					}
-					if (staticData.secret && staticData.subscriptionId === sub.uuid) {
+					if (
+						sub.event === event &&
+						sameFilters(sub.filters, filters) &&
+						staticData.secret &&
+						staticData.subscriptionId === sub.uuid
+					) {
 						return true;
 					}
 					await memberAreaApiRequest.call(this, 'DELETE', `/hooks/${sub.uuid}`);
@@ -131,12 +189,13 @@ export class MemberAreaTrigger implements INodeType {
 			async create(this: IHookFunctions): Promise<boolean> {
 				const webhookUrl = this.getNodeWebhookUrl('default') as string;
 				const event = this.getNodeParameter('event') as string;
+				const filters = hookFilters(this);
 				const secret = randomBytes(24).toString('hex');
-				const response = await memberAreaApiRequest.call(this, 'POST', '/hooks', {
-					event,
-					target_url: webhookUrl,
-					secret,
-				});
+				const body: IDataObject = { event, target_url: webhookUrl, secret };
+				if (Object.keys(filters).length > 0) {
+					body.filters = filters as IDataObject;
+				}
+				const response = await memberAreaApiRequest.call(this, 'POST', '/hooks', body);
 				const data = (response?.data ?? response) as IDataObject;
 				const staticData = this.getWorkflowStaticData('node');
 				staticData.subscriptionId = data.uuid as string;
@@ -196,6 +255,14 @@ export class MemberAreaTrigger implements INodeType {
 		return {
 			workflowData: [this.helpers.returnJsonArray(bodyData)],
 		};
+	}
+}
+
+function hookFilters(ctx: IHookFunctions): HookFilters {
+	try {
+		return buildHookFilters(ctx.getNodeParameter('filters', {}) as IDataObject);
+	} catch (error) {
+		throw new NodeOperationError(ctx.getNode(), (error as Error).message);
 	}
 }
 

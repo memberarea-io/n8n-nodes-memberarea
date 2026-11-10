@@ -43,7 +43,11 @@ import {
 	conversionFields,
 	affiliateCommissionOperations,
 	affiliateCommissionFields,
+	bundleOperations,
+	bundleFields,
 } from './descriptions/CommerceDescription';
+import { contactOperations, contactFields } from './descriptions/ContactDescription';
+import { automationOperations, automationFields } from './descriptions/AutomationDescription';
 import {
 	communityAreaOperations,
 	communityAreaFields,
@@ -60,6 +64,7 @@ import {
 const simpleReadEndpoints: { [resource: string]: string } = {
 	product: '/products',
 	order: '/orders',
+	bundle: '/bundles',
 	subscription: '/subscriptions',
 	event: '/events',
 	customField: '/custom-fields',
@@ -164,11 +169,14 @@ export class MemberArea implements INodeType {
 				default: 'member',
 				options: [
 					{ name: 'Affiliate Commission', value: 'affiliateCommission' },
+					{ name: 'Automation', value: 'automation' },
+					{ name: 'Bundle', value: 'bundle' },
 					{ name: 'Community Area', value: 'communityArea' },
 					{ name: 'Community Badge', value: 'communityBadge' },
 					{ name: 'Community Comment', value: 'communityComment' },
 					{ name: 'Community Forum', value: 'communityForum' },
 					{ name: 'Community Post', value: 'communityPost' },
+					{ name: 'Contact', value: 'contact' },
 					{ name: 'Conversion', value: 'conversion' },
 					{ name: 'Course', value: 'course' },
 					{ name: 'Custom Field', value: 'customField' },
@@ -186,6 +194,8 @@ export class MemberArea implements INodeType {
 			},
 			...memberOperations,
 			...memberFields,
+			...contactOperations,
+			...contactFields,
 			...tagOperations,
 			...tagFields,
 			...leadOperations,
@@ -204,6 +214,8 @@ export class MemberArea implements INodeType {
 			...eventFields,
 			...productOperations,
 			...productFields,
+			...bundleOperations,
+			...bundleFields,
 			...orderOperations,
 			...orderFields,
 			...subscriptionOperations,
@@ -222,6 +234,8 @@ export class MemberArea implements INodeType {
 			...communityCommentFields,
 			...communityBadgeOperations,
 			...communityBadgeFields,
+			...automationOperations,
+			...automationFields,
 		],
 		usableAsTool: true,
 	};
@@ -300,6 +314,12 @@ async function routeRequest(
 			return datasetRequest.call(this, operation, i);
 		case 'course':
 			return courseRequest.call(this, operation, i);
+		case 'event':
+			return eventRequest.call(this, operation, i);
+		case 'contact':
+			return contactRequest.call(this, operation, i);
+		case 'automation':
+			return automationRequest.call(this, operation, i);
 		case 'conversion':
 			return unwrap(
 				await memberAreaApiRequest.call(this, 'POST', '/conversions', buildBody(this, i)),
@@ -377,6 +397,37 @@ async function memberRequest(
 					this,
 					'GET',
 					`/members/${this.getNodeParameter('id', i) as string}`,
+				),
+			);
+		case 'getByEmail':
+			return unwrap(
+				await memberAreaApiRequest.call(this, 'GET', '/members/by-email', {}, {
+					email: (this.getNodeParameter('lookupEmail', i) as string).trim(),
+				}),
+			);
+		case 'createLoginLink': {
+			const options = this.getNodeParameter('loginLinkOptions', i, {}) as IDataObject;
+			const body: IDataObject = {};
+			if (options.to) body.to = options.to;
+			if (options.expires_in_minutes) body.expires_in_minutes = options.expires_in_minutes;
+			return unwrap(
+				await memberAreaApiRequest.call(
+					this,
+					'POST',
+					`/members/${this.getNodeParameter('id', i) as string}/login-link`,
+					body,
+				),
+			);
+		}
+		case 'grantAccess':
+		case 'revokeAccess':
+			return unwrap(
+				await memberAreaApiRequest.call(
+					this,
+					operation === 'grantAccess' ? 'POST' : 'DELETE',
+					`/members/${this.getNodeParameter('id', i) as string}/bundles/${
+						this.getNodeParameter('bundleId', i) as string
+					}`,
 				),
 			);
 		case 'create': {
@@ -685,6 +736,61 @@ async function courseRequest(
 					`/courses/${this.getNodeParameter('id', i) as string}/modules`,
 				),
 			);
+		case 'getLessons':
+			return unwrap(
+				await memberAreaApiRequest.call(
+					this,
+					'GET',
+					`/courses/${this.getNodeParameter('id', i) as string}/lessons`,
+				),
+			);
+		case 'enroll':
+			return unwrap(
+				await memberAreaApiRequest.call(
+					this,
+					'POST',
+					`/courses/${this.getNodeParameter('id', i) as string}/enrollments`,
+					{ member: this.getNodeParameter('memberId', i) as string },
+				),
+			);
+		case 'unenroll':
+			return unwrap(
+				await memberAreaApiRequest.call(
+					this,
+					'DELETE',
+					`/courses/${this.getNodeParameter('id', i) as string}/enrollments/${
+						this.getNodeParameter('memberId', i) as string
+					}`,
+				),
+			);
+		case 'completeLesson':
+			return unwrap(
+				await memberAreaApiRequest.call(
+					this,
+					'POST',
+					`/courses/${this.getNodeParameter('id', i) as string}/lessons/${
+						this.getNodeParameter('lessonId', i) as string
+					}/completion`,
+					{ member: this.getNodeParameter('memberId', i) as string },
+				),
+			);
+		case 'getProgress':
+		case 'markCompleted':
+		case 'resetProgress': {
+			const memberCourse = `/members/${this.getNodeParameter('memberId', i) as string}/courses/${
+				this.getNodeParameter('id', i) as string
+			}`;
+			if (operation === 'getProgress') {
+				return unwrap(await memberAreaApiRequest.call(this, 'GET', memberCourse));
+			}
+			return unwrap(
+				await memberAreaApiRequest.call(
+					this,
+					operation === 'markCompleted' ? 'PUT' : 'DELETE',
+					`${memberCourse}/progress`,
+				),
+			);
+		}
 		default:
 			throw new NodeOperationError(this.getNode(), `Unsupported operation "${operation}"`);
 	}
@@ -777,4 +883,150 @@ async function communityCommentRequest(
 		default:
 			throw new NodeOperationError(this.getNode(), `Unsupported operation "${operation}"`);
 	}
+}
+
+async function eventRequest(
+	this: IExecuteFunctions,
+	operation: string,
+	i: number,
+): Promise<IDataObject | IDataObject[]> {
+	const eventId = () => this.getNodeParameter('id', i) as string;
+	const memberId = () => this.getNodeParameter('memberId', i) as string;
+	switch (operation) {
+		case 'getRegistrations': {
+			const filters = this.getNodeParameter('filters', i, {}) as IDataObject;
+			const qs: IDataObject = {};
+			if (filters.status) qs.status = filters.status;
+			return getMany(this, `/events/${eventId()}/registrations`, i, qs);
+		}
+		case 'register': {
+			const body: IDataObject = {
+				member: memberId(),
+				...(this.getNodeParameter('additionalFields', i, {}) as IDataObject),
+			};
+			return unwrap(
+				await memberAreaApiRequest.call(this, 'POST', `/events/${eventId()}/registrations`, body),
+			);
+		}
+		case 'unregister':
+			return unwrap(
+				await memberAreaApiRequest.call(
+					this,
+					'DELETE',
+					`/events/${eventId()}/registrations/${memberId()}`,
+				),
+			);
+		case 'checkIn':
+			return unwrap(
+				await memberAreaApiRequest.call(this, 'POST', `/events/${eventId()}/check-in`, {
+					member: memberId(),
+				}),
+			);
+		default:
+			throw new NodeOperationError(this.getNode(), `Unsupported operation "${operation}"`);
+	}
+}
+
+async function contactRequest(
+	this: IExecuteFunctions,
+	operation: string,
+	i: number,
+): Promise<IDataObject | IDataObject[]> {
+	const contactId = () => this.getNodeParameter('id', i) as string;
+	switch (operation) {
+		case 'getAll': {
+			const filters = this.getNodeParameter('filters', i, {}) as IDataObject;
+			const qs: IDataObject = {};
+			for (const key of ['search', 'status', 'source']) {
+				if (filters[key]) qs[key] = filters[key];
+			}
+			return getMany(this, '/contacts', i, qs);
+		}
+		case 'get':
+			return unwrap(await memberAreaApiRequest.call(this, 'GET', `/contacts/${contactId()}`));
+		case 'create': {
+			const body: IDataObject = {
+				email: this.getNodeParameter('email', i) as string,
+				...(this.getNodeParameter('additionalFields', i, {}) as IDataObject),
+			};
+			return unwrap(await memberAreaApiRequest.call(this, 'POST', '/contacts', body));
+		}
+		case 'update':
+			return unwrap(
+				await memberAreaApiRequest.call(
+					this,
+					'PATCH',
+					`/contacts/${contactId()}`,
+					this.getNodeParameter('updateFields', i, {}) as IDataObject,
+				),
+			);
+		case 'delete':
+			return unwrap(await memberAreaApiRequest.call(this, 'DELETE', `/contacts/${contactId()}`));
+		case 'addTag':
+		case 'removeTag':
+			return unwrap(
+				await memberAreaApiRequest.call(
+					this,
+					operation === 'addTag' ? 'POST' : 'DELETE',
+					`/contacts/${contactId()}/tags/${this.getNodeParameter('tagId', i) as string}`,
+				),
+			);
+		default:
+			throw new NodeOperationError(this.getNode(), `Unsupported operation "${operation}"`);
+	}
+}
+
+async function automationRequest(
+	this: IExecuteFunctions,
+	operation: string,
+	i: number,
+): Promise<IDataObject | IDataObject[]> {
+	const automationId = () => this.getNodeParameter('id', i) as string;
+	switch (operation) {
+		case 'getAll':
+			return getMany(this, '/automations', i);
+		case 'get':
+			return unwrap(
+				await memberAreaApiRequest.call(this, 'GET', `/automations/${automationId()}`),
+			);
+		case 'getRuns': {
+			const filters = this.getNodeParameter('filters', i, {}) as IDataObject;
+			const qs: IDataObject = {};
+			if (filters.status) qs.status = filters.status;
+			if (filters.since) qs.since = filters.since;
+			return getMany(this, `/automations/${automationId()}/runs`, i, qs);
+		}
+		case 'trigger': {
+			const body: IDataObject = { payload: jsonObjectParameter(this, 'payload', i) };
+			const memberId = (this.getNodeParameter('memberId', i, '') as string).trim();
+			if (memberId) body.member = memberId;
+			return unwrap(
+				await memberAreaApiRequest.call(
+					this,
+					'POST',
+					`/automations/${automationId()}/trigger`,
+					body,
+				),
+			);
+		}
+		default:
+			throw new NodeOperationError(this.getNode(), `Unsupported operation "${operation}"`);
+	}
+}
+
+function tryParseJson(raw: string): unknown {
+	try {
+		return JSON.parse(raw || '{}');
+	} catch {
+		return undefined;
+	}
+}
+
+function jsonObjectParameter(ctx: IExecuteFunctions, name: string, i: number): IDataObject {
+	const raw = ctx.getNodeParameter(name, i, {}) as IDataObject | string;
+	const parsed = typeof raw === 'string' ? tryParseJson(raw) : raw;
+	if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+		return parsed as IDataObject;
+	}
+	throw new NodeOperationError(ctx.getNode(), 'Payload must be a JSON object', { itemIndex: i });
 }
