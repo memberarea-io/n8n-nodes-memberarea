@@ -19,7 +19,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/memberarea/n8n-nodes-memberarea.git"
+    "url": "git+https://github.com/memberarea-io/n8n-nodes-memberarea.git"
   },
   "scripts": {
     "build": "n8n-node build",
