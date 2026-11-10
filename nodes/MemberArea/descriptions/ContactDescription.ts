@@ -28,7 +28,8 @@ function contactDetailFields(): INodeProperties[] {
 			name: 'consent_email',
 			type: 'boolean',
 			default: false,
-			description: 'Whether the contact agreed to receive emails',
+			description:
+				'Whether to record that the contact agreed to receive emails. Turning it off does not withdraw consent, set Status to unsubscribed for an opt-out.',
 		},
 		{ displayName: 'First Name', name: 'first_name', type: 'string', default: '' },
 		{
@@ -45,7 +46,8 @@ function contactDetailFields(): INodeProperties[] {
 			name: 'consent_phone',
 			type: 'boolean',
 			default: false,
-			description: 'Whether the contact agreed to be contacted by phone',
+			description:
+				'Whether to record that the contact agreed to be contacted by phone. Turning it off does not withdraw consent.',
 		},
 		{
 			displayName: 'Status',
