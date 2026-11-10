@@ -178,7 +178,7 @@ npm run dev
 
 `npm run dev` starts a local n8n with the node linked and rebuilds on change. `npm run lint` runs the n8n community node rules, `npm run build` writes `dist/`.
 
-The package is developed inside the MemberArea monorepo and mirrored to [memberarea-io/n8n-nodes-memberarea](https://github.com/memberarea-io/n8n-nodes-memberarea), where `package.json` sits at the root. To release:
+The package is developed inside the MemberArea monorepo and mirrored to [memberarea/n8n-nodes-memberarea](https://github.com/memberarea/n8n-nodes-memberarea), where `package.json` sits at the root. To release:
 
 1. Bump `version` in `package.json` and commit.
 2. Run `scripts/n8n-node-split.sh --tag` from the monorepo root. It splits the package history, pushes it to the mirror's `main` and pushes a tag named after the version.
