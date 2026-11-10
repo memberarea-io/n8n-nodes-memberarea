@@ -12,13 +12,14 @@ import {
 } from 'n8n-workflow';
 
 import { memberAreaApiRequest, memberAreaApiRequestAllItems } from './GenericFunctions';
-import { buildHookFilters, HookFilters, sameFilters } from './TriggerFilters';
+import { APP_STEP_EVENT, buildHookFilters, HookFilters, sameFilters, withAppStep } from './TriggerFilters';
 
 const eventOptions = [
 	{ name: 'Affiliate Commission Approved', value: 'affiliate.commission.approved', description: 'An affiliate commission was approved and is ready for payout' },
 	{ name: 'Affiliate Commission Created', value: 'affiliate.commission.created', description: 'An affiliate commission was created' },
 	{ name: 'Affiliate Created', value: 'affiliate.created', description: 'A new affiliate joined the partner program' },
 	{ name: 'Affiliate Payout Paid', value: 'affiliate.payout.paid', description: 'An affiliate payout was marked as paid' },
+	{ name: 'Automation Step', value: 'automation.app_step', description: 'A MemberArea automation reached a Send to n8n step' },
 	{ name: 'Community Badge Earned', value: 'community.badge_earned', description: 'A member earned a community badge' },
 	{ name: 'Community Comment Created', value: 'community.comment_created', description: 'A comment was posted in the community' },
 	{ name: 'Community Level Up', value: 'community.level_up', description: 'A member reached a new community level' },
@@ -113,6 +114,16 @@ export class MemberAreaTrigger implements INodeType {
 				default: 'member.signup',
 				description: 'The MemberArea event that should start this workflow',
 				options: eventOptions,
+			},
+			{
+				displayName: 'Step Name',
+				name: 'stepName',
+				type: 'string',
+				default: '',
+				placeholder: 'New customer',
+				description:
+					'Name of the Send to n8n step in the MemberArea automation. Leave empty to start this workflow for every Send to n8n step.',
+				displayOptions: { show: { event: [APP_STEP_EVENT] } },
 			},
 			{
 				displayName: 'Filters',
@@ -260,7 +271,11 @@ export class MemberAreaTrigger implements INodeType {
 
 function hookFilters(ctx: IHookFunctions): HookFilters {
 	try {
-		return buildHookFilters(ctx.getNodeParameter('filters', {}) as IDataObject);
+		const filters = buildHookFilters(ctx.getNodeParameter('filters', {}) as IDataObject);
+		if (ctx.getNodeParameter('event') !== APP_STEP_EVENT) {
+			return filters;
+		}
+		return withAppStep(filters, ctx.getNodeParameter('stepName', '') as string);
 	} catch (error) {
 		throw new NodeOperationError(ctx.getNode(), (error as Error).message);
 	}

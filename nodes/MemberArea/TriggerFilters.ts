@@ -2,6 +2,10 @@ import { IDataObject } from 'n8n-workflow';
 
 export const MAX_FILTER_PATHS = 5;
 
+export const APP_STEP_EVENT = 'automation.app_step';
+
+export const APP_STEP_APP = 'n8n';
+
 export const FILTER_PATH_PATTERN = /^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+){0,4}$/;
 
 type FilterScalar = string | number | boolean;
@@ -43,6 +47,20 @@ export function buildHookFilters(collection: IDataObject | undefined): HookFilte
 	}
 
 	return filters;
+}
+
+export function withAppStep(filters: HookFilters, stepName: string): HookFilters {
+	const scoped: HookFilters = { ...filters, 'step.app': APP_STEP_APP };
+	const name = stepName.trim();
+	if (name !== '') {
+		scoped['step.name'] = name;
+	}
+	if (Object.keys(scoped).length > MAX_FILTER_PATHS) {
+		throw new Error(
+			`A trigger accepts at most ${MAX_FILTER_PATHS} different filter paths, including the step app and the step name`,
+		);
+	}
+	return scoped;
 }
 
 function canonical(filters: unknown): string {

@@ -29,7 +29,7 @@ Both credential types work with both nodes. Pick the one that fits your setup in
 ### API key
 
 1. In MemberArea open **Settings > API** and create a key. It starts with `mak_`.
-2. Select the permissions the workflow needs. The trigger node needs `webhooks:manage`.
+2. Select the permissions the workflow needs. The trigger node needs `webhooks:manage`, the event Automation Step also `automations:read`.
 3. In n8n create a **MemberArea API** credential and paste the key.
 4. Leave **Base URL** at `https://api.memberarea.io/v1`.
 
@@ -78,6 +78,7 @@ Members get access to everything the group unlocks as soon as step 4 runs.
 | Affiliate Commission Created | `affiliate.commission.created` |
 | Affiliate Created | `affiliate.created` |
 | Affiliate Payout Paid | `affiliate.payout.paid` |
+| Automation Step | `automation.app_step` |
 | Community Badge Earned | `community.badge_earned` |
 | Community Comment Created | `community.comment_created` |
 | Community Level Up | `community.level_up` |
@@ -130,6 +131,15 @@ Add **Filters** to the trigger to start the workflow only for matching deliverie
 | `dataset.id` | UUID of a dataset | Dataset Row Created fires only for that dataset |
 
 Add the same path twice to accept either value. A trigger takes up to five different paths, MemberArea checks them before it sends the delivery. Changing the filters re-registers the hook when the workflow is activated again.
+
+### Automation Step
+
+Start a workflow from inside a MemberArea automation without copying a webhook URL:
+
+1. In n8n add the **MemberArea Trigger** with the event **Automation Step** and enter a **Step Name**, for example `New customer`. Activate the workflow.
+2. In MemberArea add the step **Send to n8n** to an automation and enter the same step name. Add **Extra data** with placeholders such as `{email}` if the workflow needs more than the member.
+
+The delivery carries `step`, `automation`, `run`, `member` and `data`. The trigger only receives steps sent to n8n, steps for Zapier or ManyChat never reach it. Leave **Step Name** empty to receive every Send to n8n step. The event needs the permission `automations:read` next to `webhooks:manage`: add it to the API key, or reconnect an OAuth2 credential created before version 1.1.0.
 
 ## Resources and operations
 
