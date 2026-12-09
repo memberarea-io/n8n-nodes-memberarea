@@ -1,5 +1,5 @@
 import { INodeProperties } from 'n8n-workflow';
-import { idField, paginationFields } from './shared';
+import { idField, listField, paginationFields } from './shared';
 
 export const contactOperations: INodeProperties[] = [
 	{
@@ -104,15 +104,7 @@ export const contactFields: INodeProperties[] = [
 			},
 		] as INodeProperties[]).sort((a, b) => a.displayName.localeCompare(b.displayName)),
 	},
-	{
-		displayName: 'Tag ID',
-		name: 'tagId',
-		type: 'string',
-		required: true,
-		default: '',
-		description: 'UUID of the tag to attach or detach',
-		displayOptions: { show: { resource: ['contact'], operation: ['addTag', 'removeTag'] } },
-	},
+	listField('contact', ['addTag', 'removeTag'], 'Tag', 'tagId', 'getTags'),
 	{
 		displayName: 'Filters',
 		name: 'filters',

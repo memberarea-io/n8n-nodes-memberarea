@@ -104,13 +104,15 @@ export async function memberAreaApiRequestAllItems(
 
 export function toOptions(
 	items: IDataObject[],
-	nameKey = 'name',
-	valueKey = 'uuid',
+	nameKeys: string[] = ['name', 'title'],
+	valueKey = 'id',
 ): Array<{ name: string; value: string }> {
 	return items
 		.filter((item) => item && item[valueKey] !== undefined && item[valueKey] !== null)
-		.map((item) => ({
-			name: String(item[nameKey] ?? item.title ?? item[valueKey]),
-			value: String(item[valueKey]),
-		}));
+		.map((item) => {
+			const label = nameKeys
+				.map((key) => item[key])
+				.find((value) => typeof value === 'string' && value.trim() !== '');
+			return { name: String(label ?? item[valueKey]), value: String(item[valueKey]) };
+		});
 }

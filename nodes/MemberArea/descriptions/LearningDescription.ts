@@ -1,5 +1,5 @@
 import { INodeProperties } from 'n8n-workflow';
-import { idField, paginationFields } from './shared';
+import { idField, listField, paginationFields } from './shared';
 
 export const courseOperations: INodeProperties[] = [
 	{
@@ -34,15 +34,15 @@ const courseMemberOperations = [
 ];
 
 export const courseFields: INodeProperties[] = [
-	idField(
+	listField(
 		'course',
 		['get', 'getModules', 'getLessons', ...courseMemberOperations],
-		'Course ID',
+		'Course',
 		'id',
-		'UUID of the course',
+		'getCourses',
 	),
 	idField('course', courseMemberOperations, 'Member ID', 'memberId', 'UUID of the member'),
-	idField('course', ['completeLesson'], 'Lesson ID', 'lessonId', 'UUID of the lesson'),
+	listField('course', ['completeLesson'], 'Lesson', 'lessonId', 'getLessons', ['id']),
 	...paginationFields('course'),
 ];
 
@@ -68,12 +68,12 @@ export const eventOperations: INodeProperties[] = [
 const eventMemberOperations = ['register', 'unregister', 'checkIn'];
 
 export const eventFields: INodeProperties[] = [
-	idField(
+	listField(
 		'event',
 		['get', 'getRegistrations', ...eventMemberOperations],
-		'Event ID',
+		'Event',
 		'id',
-		'UUID of the event',
+		'getEvents',
 	),
 	idField('event', eventMemberOperations, 'Member ID', 'memberId', 'UUID of the member'),
 	{

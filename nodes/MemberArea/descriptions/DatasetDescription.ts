@@ -1,5 +1,5 @@
 import { INodeProperties } from 'n8n-workflow';
-import { paginationFields } from './shared';
+import { listField, paginationFields } from './shared';
 
 export const datasetOperations: INodeProperties[] = [
 	{
@@ -21,20 +21,13 @@ export const datasetOperations: INodeProperties[] = [
 ];
 
 export const datasetFields: INodeProperties[] = [
-	{
-		displayName: 'Dataset ID',
-		name: 'datasetId',
-		type: 'string',
-		required: true,
-		default: '',
-		description: 'UUID of the dataset',
-		displayOptions: {
-			show: {
-				resource: ['dataset'],
-				operation: ['getRows', 'getRow', 'createRow', 'updateRow', 'deleteRow'],
-			},
-		},
-	},
+	listField(
+		'dataset',
+		['getRows', 'getRow', 'createRow', 'updateRow', 'deleteRow'],
+		'Dataset',
+		'datasetId',
+		'getDatasets',
+	),
 	{
 		displayName: 'Row ID',
 		name: 'rowId',

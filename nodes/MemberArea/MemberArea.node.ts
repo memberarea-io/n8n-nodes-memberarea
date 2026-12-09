@@ -1,7 +1,9 @@
 import {
 	IDataObject,
 	IExecuteFunctions,
+	ILoadOptionsFunctions,
 	INodeExecutionData,
+	INodePropertyOptions,
 	INodeType,
 	INodeTypeDescription,
 	JsonObject,
@@ -10,7 +12,14 @@ import {
 	NodeOperationError,
 } from 'n8n-workflow';
 
-import { memberAreaApiRequest, memberAreaApiRequestAllItems } from './GenericFunctions';
+import { memberAreaApiRequest, memberAreaApiRequestAllItems, toOptions } from './GenericFunctions';
+import { affiliateOperations, affiliateFields } from './descriptions/AffiliateDescription';
+import {
+	inboxConversationOperations,
+	inboxConversationFields,
+	inboxTicketOperations,
+	inboxTicketFields,
+} from './descriptions/InboxDescription';
 import { memberOperations, memberFields } from './descriptions/MemberDescription';
 import {
 	tagOperations,
@@ -75,6 +84,15 @@ const crudEndpoints: { [resource: string]: string } = {
 	communityForum: '/community/forums',
 	communityBadge: '/community/badges',
 };
+
+async function loadOptionsFrom(
+	ctx: ILoadOptionsFunctions,
+	endpoint: string,
+	nameKeys?: string[],
+): Promise<INodePropertyOptions[]> {
+	const items = await memberAreaApiRequestAllItems.call(ctx, 'GET', endpoint);
+	return toOptions(items, nameKeys).sort((a, b) => a.name.localeCompare(b.name));
+}
 
 function buildBody(ctx: IExecuteFunctions, itemIndex: number): IDataObject {
 	const bodyFields = ctx.getNodeParameter('bodyFields', itemIndex, {}) as IDataObject;
@@ -171,6 +189,7 @@ export class MemberArea implements INodeType {
 				noDataExpression: true,
 				default: 'member',
 				options: [
+					{ name: 'Affiliate', value: 'affiliate' },
 					{ name: 'Affiliate Commission', value: 'affiliateCommission' },
 					{ name: 'Automation', value: 'automation' },
 					{ name: 'Bundle', value: 'bundle' },
@@ -187,6 +206,8 @@ export class MemberArea implements INodeType {
 					{ name: 'Event', value: 'event' },
 					{ name: 'Global Field', value: 'globalField' },
 					{ name: 'Group', value: 'group' },
+					{ name: 'Inbox Conversation', value: 'inboxConversation' },
+					{ name: 'Inbox Ticket', value: 'inboxTicket' },
 					{ name: 'Lead', value: 'lead' },
 					{ name: 'Member', value: 'member' },
 					{ name: 'Order', value: 'order' },
@@ -225,6 +246,8 @@ export class MemberArea implements INodeType {
 			...subscriptionFields,
 			...conversionOperations,
 			...conversionFields,
+			...affiliateOperations,
+			...affiliateFields,
 			...affiliateCommissionOperations,
 			...affiliateCommissionFields,
 			...communityAreaOperations,
@@ -239,8 +262,60 @@ export class MemberArea implements INodeType {
 			...communityBadgeFields,
 			...automationOperations,
 			...automationFields,
+			...inboxConversationOperations,
+			...inboxConversationFields,
+			...inboxTicketOperations,
+			...inboxTicketFields,
 		],
 		usableAsTool: true,
+	};
+
+	methods = {
+		loadOptions: {
+			async getAutomations(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
+				return loadOptionsFrom(this, '/automations');
+			},
+			async getBadges(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
+				return loadOptionsFrom(this, '/community/badges');
+			},
+			async getBundles(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
+				return loadOptionsFrom(this, '/bundles');
+			},
+			async getCourses(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
+				return loadOptionsFrom(this, '/courses');
+			},
+			async getDatasets(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
+				return loadOptionsFrom(this, '/datasets');
+			},
+			async getEvents(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
+				return loadOptionsFrom(this, '/events');
+			},
+			async getGroups(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
+				return loadOptionsFrom(this, '/groups');
+			},
+			async getInboxChannels(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
+				return loadOptionsFrom(this, '/inbox/channels', ['display_name', 'type']);
+			},
+			async getLessons(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
+				const courseId = this.getCurrentNodeParameter('id') as string | undefined;
+				if (!courseId) {
+					return [];
+				}
+				const response = await memberAreaApiRequest.call(
+					this,
+					'GET',
+					`/courses/${encodeURIComponent(courseId)}/lessons`,
+				);
+				const data = response?.data ?? response;
+				return toOptions(Array.isArray(data) ? (data as IDataObject[]) : []);
+			},
+			async getRoles(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
+				return loadOptionsFrom(this, '/roles');
+			},
+			async getTags(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
+				return loadOptionsFrom(this, '/tags');
+			},
+		},
 	};
 
 	async execute(this: IExecuteFunctions): Promise<INodeExecutionData[][]> {
@@ -298,6 +373,18 @@ async function routeRequest(
 		}
 	}
 
+	if (resource === 'communityBadge' && (operation === 'award' || operation === 'revoke')) {
+		return unwrap(
+			await memberAreaApiRequest.call(
+				this,
+				operation === 'award' ? 'POST' : 'DELETE',
+				`/community/badges/${this.getNodeParameter('id', i) as string}/members/${
+					this.getNodeParameter('memberId', i) as string
+				}`,
+			),
+		);
+	}
+
 	if (crudEndpoints[resource]) {
 		return crudRequest.call(this, crudEndpoints[resource], operation, i);
 	}
@@ -327,8 +414,14 @@ async function routeRequest(
 			return unwrap(
 				await memberAreaApiRequest.call(this, 'POST', '/conversions', buildBody(this, i)),
 			);
+		case 'affiliate':
+			return affiliateRequest.call(this, operation, i);
 		case 'affiliateCommission':
 			return affiliateCommissionRequest.call(this, operation, i);
+		case 'inboxConversation':
+			return inboxRequest.call(this, '/inbox/conversations', ['status', 'channel', 'unread'], operation, i);
+		case 'inboxTicket':
+			return inboxRequest.call(this, '/inbox/tickets', ['status', 'priority', 'assignee'], operation, i);
 		case 'communityPost':
 			return communityPostRequest.call(this, operation, i);
 		case 'communityComment':
@@ -479,6 +572,15 @@ async function memberRequest(
 					`/members/${this.getNodeParameter('id', i) as string}/tags/${
 						this.getNodeParameter('tagId', i) as string
 					}`,
+				),
+			);
+		case 'setRole':
+			return unwrap(
+				await memberAreaApiRequest.call(
+					this,
+					'POST',
+					`/members/${this.getNodeParameter('id', i) as string}/role`,
+					{ role: this.getNodeParameter('roleId', i) as string },
 				),
 			);
 		case 'getCustomFields':
@@ -811,6 +913,107 @@ async function affiliateCommissionRequest(
 		if (filters.affiliateCode) qs.affiliate_code = filters.affiliateCode;
 		if (filters.isTest !== undefined) qs.is_test = filters.isTest;
 		return getMany(this, '/affiliates/commissions', i, qs);
+	}
+	throw new NodeOperationError(this.getNode(), `Unsupported operation "${operation}"`);
+}
+
+async function affiliateRequest(
+	this: IExecuteFunctions,
+	operation: string,
+	i: number,
+): Promise<IDataObject | IDataObject[]> {
+	const memberPath = () => `/members/${this.getNodeParameter('memberId', i) as string}`;
+	switch (operation) {
+		case 'getAll': {
+			const filters = this.getNodeParameter('filters', i, {}) as IDataObject;
+			const qs: IDataObject = {};
+			if (filters.isActive !== undefined) qs.is_active = filters.isActive ? 'true' : 'false';
+			return getMany(this, '/affiliates', i, qs);
+		}
+		case 'get':
+			return unwrap(
+				await memberAreaApiRequest.call(
+					this,
+					'GET',
+					`/affiliates/${this.getNodeParameter('id', i) as string}`,
+				),
+			);
+		case 'getPayouts':
+			return getMany(this, `/affiliates/${this.getNodeParameter('id', i) as string}/payouts`, i);
+		case 'getByCode':
+			return unwrap(
+				await memberAreaApiRequest.call(
+					this,
+					'GET',
+					`/affiliates/by-code/${encodeURIComponent((this.getNodeParameter('code', i) as string).trim())}`,
+				),
+			);
+		case 'create': {
+			const body: IDataObject = {};
+			if (this.getNodeParameter('identifyBy', i, 'email') === 'memberId') {
+				body.member_id = (this.getNodeParameter('createMemberId', i) as string).trim();
+			} else {
+				body.email = (this.getNodeParameter('email', i) as string).trim();
+			}
+			const additional = this.getNodeParameter('additionalFields', i, {}) as IDataObject;
+			for (const [key, value] of Object.entries(additional)) {
+				if (value !== '' && value !== undefined && value !== null) body[key] = value;
+			}
+			return unwrap(await memberAreaApiRequest.call(this, 'POST', '/affiliates', body));
+		}
+		case 'getByMember':
+			return unwrap(await memberAreaApiRequest.call(this, 'GET', `${memberPath()}/affiliate`));
+		case 'getClaim':
+			return unwrap(
+				await memberAreaApiRequest.call(this, 'GET', `${memberPath()}/affiliate-claim`),
+			);
+		case 'setClaim':
+			return unwrap(
+				await memberAreaApiRequest.call(this, 'PUT', `${memberPath()}/affiliate-claim`, {
+					affiliate_code: (this.getNodeParameter('code', i) as string).trim(),
+				}),
+			);
+		case 'removeClaim':
+			return unwrap(
+				await memberAreaApiRequest.call(this, 'DELETE', `${memberPath()}/affiliate-claim`),
+			);
+		case 'getRewardBalance':
+			return unwrap(
+				await memberAreaApiRequest.call(this, 'GET', `${memberPath()}/reward-balance`),
+			);
+		case 'redeemReward':
+			return unwrap(
+				await memberAreaApiRequest.call(this, 'POST', `${memberPath()}/reward-redemptions`, {
+					amount: this.getNodeParameter('amount', i) as number,
+					currency: this.getNodeParameter('currency', i) as string,
+					idempotency_key: String(this.getNodeParameter('idempotencyKey', i)),
+				}),
+			);
+		default:
+			throw new NodeOperationError(this.getNode(), `Unsupported operation "${operation}"`);
+	}
+}
+
+async function inboxRequest(
+	this: IExecuteFunctions,
+	base: string,
+	filterKeys: string[],
+	operation: string,
+	i: number,
+): Promise<IDataObject | IDataObject[]> {
+	if (operation === 'get') {
+		return unwrap(
+			await memberAreaApiRequest.call(this, 'GET', `${base}/${this.getNodeParameter('id', i) as string}`),
+		);
+	}
+	if (operation === 'getAll') {
+		const filters = this.getNodeParameter('filters', i, {}) as IDataObject;
+		const qs: IDataObject = {};
+		for (const key of filterKeys) {
+			if (filters[key] === undefined || filters[key] === '') continue;
+			qs[key] = typeof filters[key] === 'boolean' ? (filters[key] ? 1 : 0) : filters[key];
+		}
+		return getMany(this, base, i, qs);
 	}
 	throw new NodeOperationError(this.getNode(), `Unsupported operation "${operation}"`);
 }

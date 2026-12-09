@@ -1,5 +1,5 @@
 import { INodeProperties } from 'n8n-workflow';
-import { bodyFieldsCollection, idField, paginationFields } from './shared';
+import { bodyFieldsCollection, idField, listField, paginationFields } from './shared';
 
 export const productOperations: INodeProperties[] = [
 	{
@@ -155,6 +155,6 @@ export const bundleOperations: INodeProperties[] = [
 ];
 
 export const bundleFields: INodeProperties[] = [
-	idField('bundle', ['get'], 'Bundle ID', 'id', 'UUID of the bundle'),
+	listField('bundle', ['get'], 'Bundle', 'id', 'getBundles'),
 	...paginationFields('bundle'),
 ];

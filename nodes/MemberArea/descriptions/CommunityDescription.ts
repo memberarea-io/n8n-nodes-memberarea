@@ -1,5 +1,5 @@
 import { INodeProperties } from 'n8n-workflow';
-import { bodyFieldsCollection, idField, paginationFields } from './shared';
+import { bodyFieldsCollection, idField, listField, paginationFields } from './shared';
 
 function crudOperations(resource: string, label: string): INodeProperties {
 	return {
@@ -97,12 +97,28 @@ export const communityCommentFields: INodeProperties[] = [
 	bodyFieldsCollection('communityComment', ['update']),
 ];
 
+const badgeCrud = crudOperations('communityBadge', 'badge');
+
 export const communityBadgeOperations: INodeProperties[] = [
-	crudOperations('communityBadge', 'badge'),
+	{
+		...badgeCrud,
+		options: [
+			{ name: 'Award to Member', value: 'award', action: 'Award a badge to a member', description: 'Give a member a badge' },
+			...(badgeCrud.options ?? []),
+			{ name: 'Revoke From Member', value: 'revoke', action: 'Revoke a badge from a member', description: 'Take a badge away from a member' },
+		],
+	},
 ];
 
 export const communityBadgeFields: INodeProperties[] = [
-	idField('communityBadge', ['get', 'update', 'delete'], 'Badge ID', 'id', 'UUID of the badge'),
+	listField(
+		'communityBadge',
+		['get', 'update', 'delete', 'award', 'revoke'],
+		'Badge',
+		'id',
+		'getBadges',
+	),
+	idField('communityBadge', ['award', 'revoke'], 'Member ID', 'memberId', 'UUID of the member'),
 	bodyFieldsCollection('communityBadge', ['create', 'update']),
 	...paginationFields('communityBadge'),
 ];

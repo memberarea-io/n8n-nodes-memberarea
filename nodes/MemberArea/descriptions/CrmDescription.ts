@@ -1,5 +1,5 @@
 import { INodeProperties } from 'n8n-workflow';
-import { bodyFieldsCollection, idField, paginationFields } from './shared';
+import { bodyFieldsCollection, idField, listField, paginationFields } from './shared';
 
 export const tagOperations: INodeProperties[] = [
 	{
@@ -19,7 +19,7 @@ export const tagOperations: INodeProperties[] = [
 ];
 
 export const tagFields: INodeProperties[] = [
-	idField('tag', ['get', 'delete'], 'Tag ID', 'id', 'UUID of the tag'),
+	listField('tag', ['get', 'delete'], 'Tag', 'id', 'getTags'),
 	{
 		displayName: 'Name',
 		name: 'name',

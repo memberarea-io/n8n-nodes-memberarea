@@ -145,7 +145,7 @@ The delivery carries `step`, `automation`, `run`, `member` and `data`. The trigg
 
 | Resource | Operations |
 | --- | --- |
-| Member | Create, Get, Get by Email, Get Many, Update, Delete, Add Tag, Remove Tag, Get Custom Fields, Set Custom Field, Create Login Link, Grant Bundle Access, Revoke Bundle Access |
+| Member | Create, Get, Get by Email, Get Many, Update, Delete, Add Tag, Remove Tag, Get Custom Fields, Set Custom Field, Create Login Link, Grant Bundle Access, Revoke Bundle Access, Set Role |
 | Contact | Create, Get, Get Many, Update, Delete, Add Tag, Remove Tag |
 | Tag | Create, Get, Get Many, Delete |
 | Lead | Get, Get Many, Update |
@@ -157,13 +157,18 @@ The delivery carries `step`, `automation`, `run`, `member` and `data`. The trigg
 | Event | Get, Get Many, Get Registrations, Register Member, Cancel Registration, Check In Member |
 | Product, Bundle, Order, Subscription | Get, Get Many |
 | Conversion | Create |
+| Affiliate | Create, Get, Get Many, Get by Code, Get by Member, Get Payouts, Get Claim, Set Claim, Remove Claim, Get Reward Balance, Redeem Reward |
 | Affiliate Commission | Get Many |
 | Automation | Get, Get Many, Get Runs, Start |
-| Community Area, Forum, Badge | Create, Get, Get Many, Update, Delete |
+| Community Area, Forum | Create, Get, Get Many, Update, Delete |
+| Community Badge | Create, Get, Get Many, Update, Delete, Award to Member, Revoke From Member |
 | Community Post | Create, Get, Get Many, Update, Delete, Get Comments, Create Comment |
 | Community Comment | Get, Update, Delete |
+| Inbox Conversation, Inbox Ticket | Get, Get Many |
 
-Each operation needs the matching permission on the API key or OAuth app: for example `courses:write` to enroll, `events:write` to register or check in, `payments:write` for bundle access, `contacts:write` for contacts, `members:login` for login links and `automations:trigger` to start an automation.
+Tags, groups, courses, lessons, events, bundles, datasets, automations, roles, badges and inbox channels are picked from a dropdown that loads them from your MemberArea. Switch a field to an expression to pass an ID instead.
+
+Each operation needs the matching permission on the API key or OAuth app: for example `courses:write` to enroll, `events:write` to register or check in, `payments:write` for bundle access, `contacts:write` for contacts, `members:login` for login links, `roles:write` to set a role, `affiliates:write` to create affiliates or set claims, `affiliates:redeem` for reward balances, `inbox:read` for the inbox and `automations:trigger` to start an automation.
 
 ## Compatibility
 

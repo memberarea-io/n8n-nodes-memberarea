@@ -1,5 +1,5 @@
 import { INodeProperties } from 'n8n-workflow';
-import { idField, paginationFields } from './shared';
+import { listField, paginationFields } from './shared';
 
 export const automationOperations: INodeProperties[] = [
 	{
@@ -19,13 +19,7 @@ export const automationOperations: INodeProperties[] = [
 ];
 
 export const automationFields: INodeProperties[] = [
-	idField(
-		'automation',
-		['get', 'getRuns', 'trigger'],
-		'Automation ID',
-		'id',
-		'UUID of the automation',
-	),
+	listField('automation', ['get', 'getRuns', 'trigger'], 'Automation', 'id', 'getAutomations'),
 	{
 		displayName: 'Member ID',
 		name: 'memberId',

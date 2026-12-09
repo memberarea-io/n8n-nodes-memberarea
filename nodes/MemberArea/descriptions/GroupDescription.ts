@@ -1,5 +1,5 @@
 import { INodeProperties } from 'n8n-workflow';
-import { bodyFieldsCollection, idField, paginationFields } from './shared';
+import { bodyFieldsCollection, listField, paginationFields } from './shared';
 
 export const groupOperations: INodeProperties[] = [
 	{
@@ -23,12 +23,12 @@ export const groupOperations: INodeProperties[] = [
 ];
 
 export const groupFields: INodeProperties[] = [
-	idField(
+	listField(
 		'group',
 		['get', 'update', 'delete', 'getMembers', 'addMember', 'removeMember'],
-		'Group ID',
+		'Group',
 		'id',
-		'UUID of the group',
+		'getGroups',
 	),
 	bodyFieldsCollection('group', ['create', 'update']),
 	{

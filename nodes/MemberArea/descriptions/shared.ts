@@ -42,6 +42,31 @@ export function idField(
 	};
 }
 
+export const DYNAMIC_OPTIONS_HINT =
+	'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>';
+
+export function listField(
+	resource: string,
+	operations: string[],
+	label: string,
+	name: string,
+	loadOptionsMethod: string,
+	loadOptionsDependsOn: string[] = [],
+): INodeProperties {
+	return {
+		displayName: `${label} Name or ID`,
+		name,
+		type: 'options',
+		typeOptions: loadOptionsDependsOn.length
+			? { loadOptionsMethod, loadOptionsDependsOn }
+			: { loadOptionsMethod },
+		required: true,
+		default: '',
+		description: DYNAMIC_OPTIONS_HINT,
+		displayOptions: { show: { resource: [resource], operation: operations } },
+	};
+}
+
 export function bodyFieldsCollection(
 	resource: string,
 	operations: string[],

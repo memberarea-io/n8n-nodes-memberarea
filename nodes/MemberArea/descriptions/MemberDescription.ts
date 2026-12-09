@@ -1,5 +1,5 @@
 import { INodeProperties } from 'n8n-workflow';
-import { idField, paginationFields } from './shared';
+import { idField, listField, paginationFields } from './shared';
 
 export const memberOperations: INodeProperties[] = [
 	{
@@ -21,6 +21,7 @@ export const memberOperations: INodeProperties[] = [
 			{ name: 'Remove Tag', value: 'removeTag', action: 'Remove a tag from a member', description: 'Detach a tag from a member' },
 			{ name: 'Revoke Bundle Access', value: 'revokeAccess', action: 'Revoke bundle access from a member', description: 'Remove the access a bundle gave a member' },
 			{ name: 'Set Custom Field', value: 'setCustomField', action: 'Set a member custom field', description: 'Set a member custom field value' },
+			{ name: 'Set Role', value: 'setRole', action: 'Set the role of a member', description: 'Assign one of the business roles to a member' },
 			{ name: 'Update', value: 'update', action: 'Update a member', description: 'Update an existing member' },
 		],
 		default: 'getAll',
@@ -41,6 +42,7 @@ export const memberFields: INodeProperties[] = [
 			'createLoginLink',
 			'grantAccess',
 			'revokeAccess',
+			'setRole',
 		],
 		'Member ID',
 		'id',
@@ -124,15 +126,7 @@ export const memberFields: INodeProperties[] = [
 		description: 'Email address of the member to find',
 		displayOptions: { show: { resource: ['member'], operation: ['getByEmail'] } },
 	},
-	{
-		displayName: 'Bundle ID',
-		name: 'bundleId',
-		type: 'string',
-		required: true,
-		default: '',
-		description: 'UUID of the bundle whose access is granted or revoked',
-		displayOptions: { show: { resource: ['member'], operation: ['grantAccess', 'revokeAccess'] } },
-	},
+	listField('member', ['grantAccess', 'revokeAccess'], 'Bundle', 'bundleId', 'getBundles'),
 	{
 		displayName: 'Options',
 		name: 'loginLinkOptions',
@@ -159,15 +153,8 @@ export const memberFields: INodeProperties[] = [
 			},
 		],
 	},
-	{
-		displayName: 'Tag ID',
-		name: 'tagId',
-		type: 'string',
-		required: true,
-		default: '',
-		description: 'UUID of the tag to attach or detach',
-		displayOptions: { show: { resource: ['member'], operation: ['addTag', 'removeTag'] } },
-	},
+	listField('member', ['addTag', 'removeTag'], 'Tag', 'tagId', 'getTags'),
+	listField('member', ['setRole'], 'Role', 'roleId', 'getRoles'),
 	{
 		displayName: 'Field ID',
 		name: 'fieldId',
