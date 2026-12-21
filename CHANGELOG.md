@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1
+
+- **Redeem Reward**: the default idempotency key now has the prefix `n8n-redeem-`, so it meets the API minimum of 8 characters on instances with low execution IDs. The field description says to map a stable value for retry-safe redemptions.
+
 ## 1.1.0
 
 - Trigger event **Automation Step** (`automation.app_step`): a MemberArea automation starts the workflow with the step Send to n8n, no webhook URL needed.

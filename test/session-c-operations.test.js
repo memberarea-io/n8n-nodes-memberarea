@@ -181,6 +181,21 @@ test('redeeming a reward sends amount, currency and the idempotency key', async 
 	assert.deepEqual(calls[0].body, { amount: 500, currency: 'CHF', idempotency_key: 'exec-42-0' });
 });
 
+test('the default idempotency key of a reward redemption meets the 8 character minimum on a fresh instance', () => {
+	const field = new MemberArea().description.properties.find(
+		(property) =>
+			property.name === 'idempotencyKey' &&
+			property.displayOptions?.show?.operation?.includes('redeemReward'),
+	);
+	const key = field.default
+		.replace(/^=/, '')
+		.replace(/\{\{\s*\$execution\.id\s*\}\}/g, '1')
+		.replace(/\{\{\s*\$itemIndex\s*\}\}/g, '0');
+	assert.ok(key.length >= 8, `default key "${key}" is shorter than 8 characters`);
+	assert.ok(key.length <= 100);
+	assert.match(field.description, /retr/i);
+});
+
 test('the active filter of many affiliates is sent as true or false', async () => {
 	for (const [isActive, expected] of [
 		[true, 'true'],

@@ -191,9 +191,9 @@ export const affiliateFields: INodeProperties[] = [
 		name: 'idempotencyKey',
 		type: 'string',
 		required: true,
-		default: '={{ $execution.id }}-{{ $itemIndex }}',
+		default: '=n8n-redeem-{{ $execution.id }}-{{ $itemIndex }}',
 		description:
-			'Unique key of 8 to 100 characters. Sending the same key twice redeems only once.',
+			'Unique key of 8 to 100 characters. Sending the same key twice redeems only once. The default changes when an execution is retried, so map a stable value such as an order ID to make retries safe.',
 		displayOptions: { show: { resource: ['affiliate'], operation: ['redeemReward'] } },
 	},
 	{
