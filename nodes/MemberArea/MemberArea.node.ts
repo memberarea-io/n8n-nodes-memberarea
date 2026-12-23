@@ -368,8 +368,9 @@ async function routeRequest(
 			return getMany(this, base, i);
 		}
 		if (operation === 'get') {
-			const id = this.getNodeParameter('id', i) as string;
-			return unwrap(await memberAreaApiRequest.call(this, 'GET', `${base}/${id}`));
+			return unwrap(
+				await memberAreaApiRequest.call(this, 'GET', `${base}/${pathId(this, 'id', i)}`),
+			);
 		}
 	}
 
@@ -378,9 +379,7 @@ async function routeRequest(
 			await memberAreaApiRequest.call(
 				this,
 				operation === 'award' ? 'POST' : 'DELETE',
-				`/community/badges/${this.getNodeParameter('id', i) as string}/members/${
-					this.getNodeParameter('memberId', i) as string
-				}`,
+				`/community/badges/${pathId(this, 'id', i)}/members/${pathId(this, 'memberId', i)}`,
 			),
 		);
 	}
@@ -448,7 +447,7 @@ async function crudRequest(
 				await memberAreaApiRequest.call(
 					this,
 					'GET',
-					`${base}/${this.getNodeParameter('id', i) as string}`,
+					`${base}/${pathId(this, 'id', i)}`,
 				),
 			);
 		case 'create':
@@ -458,7 +457,7 @@ async function crudRequest(
 				await memberAreaApiRequest.call(
 					this,
 					'PUT',
-					`${base}/${this.getNodeParameter('id', i) as string}`,
+					`${base}/${pathId(this, 'id', i)}`,
 					buildBody(this, i),
 				),
 			);
@@ -467,7 +466,7 @@ async function crudRequest(
 				await memberAreaApiRequest.call(
 					this,
 					'DELETE',
-					`${base}/${this.getNodeParameter('id', i) as string}`,
+					`${base}/${pathId(this, 'id', i)}`,
 				),
 			);
 		default:
@@ -492,13 +491,13 @@ async function memberRequest(
 				await memberAreaApiRequest.call(
 					this,
 					'GET',
-					`/members/${this.getNodeParameter('id', i) as string}`,
+					`/members/${pathId(this, 'id', i)}`,
 				),
 			);
 		case 'getByEmail':
 			return unwrap(
 				await memberAreaApiRequest.call(this, 'GET', '/members/by-email', {}, {
-					email: (this.getNodeParameter('lookupEmail', i) as string).trim(),
+					email: requiredText(this, 'lookupEmail', i),
 				}),
 			);
 		case 'createLoginLink': {
@@ -510,7 +509,7 @@ async function memberRequest(
 				await memberAreaApiRequest.call(
 					this,
 					'POST',
-					`/members/${this.getNodeParameter('id', i) as string}/login-link`,
+					`/members/${pathId(this, 'id', i)}/login-link`,
 					body,
 				),
 			);
@@ -521,9 +520,7 @@ async function memberRequest(
 				await memberAreaApiRequest.call(
 					this,
 					operation === 'grantAccess' ? 'POST' : 'DELETE',
-					`/members/${this.getNodeParameter('id', i) as string}/bundles/${
-						this.getNodeParameter('bundleId', i) as string
-					}`,
+					`/members/${pathId(this, 'id', i)}/bundles/${pathId(this, 'bundleId', i)}`,
 				),
 			);
 		case 'create': {
@@ -541,7 +538,7 @@ async function memberRequest(
 				await memberAreaApiRequest.call(
 					this,
 					'PATCH',
-					`/members/${this.getNodeParameter('id', i) as string}`,
+					`/members/${pathId(this, 'id', i)}`,
 					body,
 				),
 			);
@@ -551,7 +548,7 @@ async function memberRequest(
 				await memberAreaApiRequest.call(
 					this,
 					'DELETE',
-					`/members/${this.getNodeParameter('id', i) as string}`,
+					`/members/${pathId(this, 'id', i)}`,
 				),
 			);
 		case 'addTag':
@@ -559,9 +556,7 @@ async function memberRequest(
 				await memberAreaApiRequest.call(
 					this,
 					'POST',
-					`/members/${this.getNodeParameter('id', i) as string}/tags/${
-						this.getNodeParameter('tagId', i) as string
-					}`,
+					`/members/${pathId(this, 'id', i)}/tags/${pathId(this, 'tagId', i)}`,
 				),
 			);
 		case 'removeTag':
@@ -569,9 +564,7 @@ async function memberRequest(
 				await memberAreaApiRequest.call(
 					this,
 					'DELETE',
-					`/members/${this.getNodeParameter('id', i) as string}/tags/${
-						this.getNodeParameter('tagId', i) as string
-					}`,
+					`/members/${pathId(this, 'id', i)}/tags/${pathId(this, 'tagId', i)}`,
 				),
 			);
 		case 'setRole':
@@ -579,7 +572,7 @@ async function memberRequest(
 				await memberAreaApiRequest.call(
 					this,
 					'POST',
-					`/members/${this.getNodeParameter('id', i) as string}/role`,
+					`/members/${pathId(this, 'id', i)}/role`,
 					{ role: this.getNodeParameter('roleId', i) as string },
 				),
 			);
@@ -588,7 +581,7 @@ async function memberRequest(
 				await memberAreaApiRequest.call(
 					this,
 					'GET',
-					`/members/${this.getNodeParameter('id', i) as string}/custom-fields`,
+					`/members/${pathId(this, 'id', i)}/custom-fields`,
 				),
 			);
 		case 'setCustomField':
@@ -596,9 +589,7 @@ async function memberRequest(
 				await memberAreaApiRequest.call(
 					this,
 					'PUT',
-					`/members/${this.getNodeParameter('id', i) as string}/custom-fields/${
-						this.getNodeParameter('fieldId', i) as string
-					}`,
+					`/members/${pathId(this, 'id', i)}/custom-fields/${pathId(this, 'fieldId', i)}`,
 					{ value: this.getNodeParameter('value', i) },
 				),
 			);
@@ -620,7 +611,7 @@ async function tagRequest(
 				await memberAreaApiRequest.call(
 					this,
 					'GET',
-					`/tags/${this.getNodeParameter('id', i) as string}`,
+					`/tags/${pathId(this, 'id', i)}`,
 				),
 			);
 		case 'create':
@@ -634,7 +625,7 @@ async function tagRequest(
 				await memberAreaApiRequest.call(
 					this,
 					'DELETE',
-					`/tags/${this.getNodeParameter('id', i) as string}`,
+					`/tags/${pathId(this, 'id', i)}`,
 				),
 			);
 		default:
@@ -655,7 +646,7 @@ async function leadRequest(
 				await memberAreaApiRequest.call(
 					this,
 					'GET',
-					`/leads/${this.getNodeParameter('id', i) as string}`,
+					`/leads/${pathId(this, 'id', i)}`,
 				),
 			);
 		case 'update':
@@ -663,7 +654,7 @@ async function leadRequest(
 				await memberAreaApiRequest.call(
 					this,
 					'PATCH',
-					`/leads/${this.getNodeParameter('id', i) as string}`,
+					`/leads/${pathId(this, 'id', i)}`,
 					buildBody(this, i),
 				),
 			);
@@ -677,7 +668,7 @@ async function groupRequest(
 	operation: string,
 	i: number,
 ): Promise<IDataObject | IDataObject[]> {
-	const groupId = () => this.getNodeParameter('id', i) as string;
+	const groupId = () => pathId(this, 'id', i);
 	switch (operation) {
 		case 'getAll':
 			return getMany(this, '/groups', i);
@@ -698,7 +689,7 @@ async function groupRequest(
 				await memberAreaApiRequest.call(
 					this,
 					'POST',
-					`/groups/${groupId()}/members/${this.getNodeParameter('memberId', i) as string}`,
+					`/groups/${groupId()}/members/${pathId(this, 'memberId', i)}`,
 				),
 			);
 		case 'removeMember':
@@ -706,7 +697,7 @@ async function groupRequest(
 				await memberAreaApiRequest.call(
 					this,
 					'DELETE',
-					`/groups/${groupId()}/members/${this.getNodeParameter('memberId', i) as string}`,
+					`/groups/${groupId()}/members/${pathId(this, 'memberId', i)}`,
 				),
 			);
 		default:
@@ -719,7 +710,7 @@ async function globalFieldRequest(
 	operation: string,
 	i: number,
 ): Promise<IDataObject | IDataObject[]> {
-	const fieldId = () => this.getNodeParameter('id', i) as string;
+	const fieldId = () => pathId(this, 'id', i);
 	switch (operation) {
 		case 'getAll':
 			return getMany(this, '/global-fields', i);
@@ -758,8 +749,8 @@ async function datasetRequest(
 	operation: string,
 	i: number,
 ): Promise<IDataObject | IDataObject[]> {
-	const datasetId = () => this.getNodeParameter('datasetId', i) as string;
-	const rowId = () => this.getNodeParameter('rowId', i) as string;
+	const datasetId = () => pathId(this, 'datasetId', i);
+	const rowId = () => pathId(this, 'rowId', i);
 	const parseData = () => {
 		const raw = this.getNodeParameter('data', i, {}) as IDataObject | string;
 		if (typeof raw === 'string') {
@@ -830,7 +821,7 @@ async function courseRequest(
 				await memberAreaApiRequest.call(
 					this,
 					'GET',
-					`/courses/${this.getNodeParameter('id', i) as string}`,
+					`/courses/${pathId(this, 'id', i)}`,
 				),
 			);
 		case 'getModules':
@@ -838,7 +829,7 @@ async function courseRequest(
 				await memberAreaApiRequest.call(
 					this,
 					'GET',
-					`/courses/${this.getNodeParameter('id', i) as string}/modules`,
+					`/courses/${pathId(this, 'id', i)}/modules`,
 				),
 			);
 		case 'getLessons':
@@ -846,7 +837,7 @@ async function courseRequest(
 				await memberAreaApiRequest.call(
 					this,
 					'GET',
-					`/courses/${this.getNodeParameter('id', i) as string}/lessons`,
+					`/courses/${pathId(this, 'id', i)}/lessons`,
 				),
 			);
 		case 'enroll':
@@ -854,7 +845,7 @@ async function courseRequest(
 				await memberAreaApiRequest.call(
 					this,
 					'POST',
-					`/courses/${this.getNodeParameter('id', i) as string}/enrollments`,
+					`/courses/${pathId(this, 'id', i)}/enrollments`,
 					{ member: this.getNodeParameter('memberId', i) as string },
 				),
 			);
@@ -863,9 +854,7 @@ async function courseRequest(
 				await memberAreaApiRequest.call(
 					this,
 					'DELETE',
-					`/courses/${this.getNodeParameter('id', i) as string}/enrollments/${
-						this.getNodeParameter('memberId', i) as string
-					}`,
+					`/courses/${pathId(this, 'id', i)}/enrollments/${pathId(this, 'memberId', i)}`,
 				),
 			);
 		case 'completeLesson':
@@ -873,18 +862,14 @@ async function courseRequest(
 				await memberAreaApiRequest.call(
 					this,
 					'POST',
-					`/courses/${this.getNodeParameter('id', i) as string}/lessons/${
-						this.getNodeParameter('lessonId', i) as string
-					}/completion`,
+					`/courses/${pathId(this, 'id', i)}/lessons/${pathId(this, 'lessonId', i)}/completion`,
 					{ member: this.getNodeParameter('memberId', i) as string },
 				),
 			);
 		case 'getProgress':
 		case 'markCompleted':
 		case 'resetProgress': {
-			const memberCourse = `/members/${this.getNodeParameter('memberId', i) as string}/courses/${
-				this.getNodeParameter('id', i) as string
-			}`;
+			const memberCourse = `/members/${pathId(this, 'memberId', i)}/courses/${pathId(this, 'id', i)}`;
 			if (operation === 'getProgress') {
 				return unwrap(await memberAreaApiRequest.call(this, 'GET', memberCourse));
 			}
@@ -922,7 +907,7 @@ async function affiliateRequest(
 	operation: string,
 	i: number,
 ): Promise<IDataObject | IDataObject[]> {
-	const memberPath = () => `/members/${this.getNodeParameter('memberId', i) as string}`;
+	const memberPath = () => `/members/${pathId(this, 'memberId', i)}`;
 	switch (operation) {
 		case 'getAll': {
 			const filters = this.getNodeParameter('filters', i, {}) as IDataObject;
@@ -935,25 +920,25 @@ async function affiliateRequest(
 				await memberAreaApiRequest.call(
 					this,
 					'GET',
-					`/affiliates/${this.getNodeParameter('id', i) as string}`,
+					`/affiliates/${pathId(this, 'id', i)}`,
 				),
 			);
 		case 'getPayouts':
-			return getMany(this, `/affiliates/${this.getNodeParameter('id', i) as string}/payouts`, i);
+			return getMany(this, `/affiliates/${pathId(this, 'id', i)}/payouts`, i);
 		case 'getByCode':
 			return unwrap(
 				await memberAreaApiRequest.call(
 					this,
 					'GET',
-					`/affiliates/by-code/${encodeURIComponent((this.getNodeParameter('code', i) as string).trim())}`,
+					`/affiliates/by-code/${pathId(this, 'code', i)}`,
 				),
 			);
 		case 'create': {
 			const body: IDataObject = {};
 			if (this.getNodeParameter('identifyBy', i, 'email') === 'memberId') {
-				body.member_id = (this.getNodeParameter('createMemberId', i) as string).trim();
+				body.member_id = requiredText(this, 'createMemberId', i);
 			} else {
-				body.email = (this.getNodeParameter('email', i) as string).trim();
+				body.email = requiredText(this, 'email', i);
 			}
 			const additional = this.getNodeParameter('additionalFields', i, {}) as IDataObject;
 			for (const [key, value] of Object.entries(additional)) {
@@ -970,7 +955,7 @@ async function affiliateRequest(
 		case 'setClaim':
 			return unwrap(
 				await memberAreaApiRequest.call(this, 'PUT', `${memberPath()}/affiliate-claim`, {
-					affiliate_code: (this.getNodeParameter('code', i) as string).trim(),
+					affiliate_code: requiredText(this, 'code', i),
 				}),
 			);
 		case 'removeClaim':
@@ -986,7 +971,7 @@ async function affiliateRequest(
 				await memberAreaApiRequest.call(this, 'POST', `${memberPath()}/reward-redemptions`, {
 					amount: this.getNodeParameter('amount', i) as number,
 					currency: this.getNodeParameter('currency', i) as string,
-					idempotency_key: String(this.getNodeParameter('idempotencyKey', i)),
+					idempotency_key: requiredText(this, 'idempotencyKey', i),
 				}),
 			);
 		default:
@@ -1003,7 +988,7 @@ async function inboxRequest(
 ): Promise<IDataObject | IDataObject[]> {
 	if (operation === 'get') {
 		return unwrap(
-			await memberAreaApiRequest.call(this, 'GET', `${base}/${this.getNodeParameter('id', i) as string}`),
+			await memberAreaApiRequest.call(this, 'GET', `${base}/${pathId(this, 'id', i)}`),
 		);
 	}
 	if (operation === 'getAll') {
@@ -1023,7 +1008,7 @@ async function communityPostRequest(
 	operation: string,
 	i: number,
 ): Promise<IDataObject | IDataObject[]> {
-	const postId = () => this.getNodeParameter('id', i) as string;
+	const postId = () => pathId(this, 'id', i);
 	switch (operation) {
 		case 'getAll':
 			return getMany(this, '/community/posts', i);
@@ -1067,7 +1052,7 @@ async function communityCommentRequest(
 	operation: string,
 	i: number,
 ): Promise<IDataObject | IDataObject[]> {
-	const commentId = () => this.getNodeParameter('id', i) as string;
+	const commentId = () => pathId(this, 'id', i);
 	switch (operation) {
 		case 'get':
 			return unwrap(
@@ -1096,8 +1081,8 @@ async function eventRequest(
 	operation: string,
 	i: number,
 ): Promise<IDataObject | IDataObject[]> {
-	const eventId = () => this.getNodeParameter('id', i) as string;
-	const memberId = () => this.getNodeParameter('memberId', i) as string;
+	const eventId = () => pathId(this, 'id', i);
+	const memberId = () => pathId(this, 'memberId', i);
 	switch (operation) {
 		case 'getRegistrations': {
 			const filters = this.getNodeParameter('filters', i, {}) as IDataObject;
@@ -1107,7 +1092,7 @@ async function eventRequest(
 		}
 		case 'register': {
 			const body: IDataObject = {
-				member: memberId(),
+				member: requiredText(this, 'memberId', i),
 				...(this.getNodeParameter('additionalFields', i, {}) as IDataObject),
 			};
 			return unwrap(
@@ -1125,7 +1110,7 @@ async function eventRequest(
 		case 'checkIn':
 			return unwrap(
 				await memberAreaApiRequest.call(this, 'POST', `/events/${eventId()}/check-in`, {
-					member: memberId(),
+					member: requiredText(this, 'memberId', i),
 				}),
 			);
 		default:
@@ -1138,7 +1123,7 @@ async function contactRequest(
 	operation: string,
 	i: number,
 ): Promise<IDataObject | IDataObject[]> {
-	const contactId = () => this.getNodeParameter('id', i) as string;
+	const contactId = () => pathId(this, 'id', i);
 	switch (operation) {
 		case 'getAll': {
 			const filters = this.getNodeParameter('filters', i, {}) as IDataObject;
@@ -1174,7 +1159,7 @@ async function contactRequest(
 				await memberAreaApiRequest.call(
 					this,
 					operation === 'addTag' ? 'POST' : 'DELETE',
-					`/contacts/${contactId()}/tags/${this.getNodeParameter('tagId', i) as string}`,
+					`/contacts/${contactId()}/tags/${pathId(this, 'tagId', i)}`,
 				),
 			);
 		default:
@@ -1187,7 +1172,7 @@ async function automationRequest(
 	operation: string,
 	i: number,
 ): Promise<IDataObject | IDataObject[]> {
-	const automationId = () => this.getNodeParameter('id', i) as string;
+	const automationId = () => pathId(this, 'id', i);
 	switch (operation) {
 		case 'getAll':
 			return getMany(this, '/automations', i);
@@ -1204,7 +1189,7 @@ async function automationRequest(
 		}
 		case 'trigger': {
 			const body: IDataObject = { payload: jsonObjectParameter(this, 'payload', i) };
-			const memberId = (this.getNodeParameter('memberId', i, '') as string).trim();
+			const memberId = String(this.getNodeParameter('memberId', i, '') ?? '').trim();
 			if (memberId) body.member = memberId;
 			return unwrap(
 				await memberAreaApiRequest.call(
@@ -1218,6 +1203,25 @@ async function automationRequest(
 		default:
 			throw new NodeOperationError(this.getNode(), `Unsupported operation "${operation}"`);
 	}
+}
+
+function parameterLabel(name: string): string {
+	const words = name.replace(/([A-Z])/g, ' $1').replace(/\bid\b/gi, 'ID');
+	return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+function requiredText(ctx: IExecuteFunctions, name: string, i: number): string {
+	const value = String(ctx.getNodeParameter(name, i) ?? '').trim();
+	if (value === '') {
+		throw new NodeOperationError(ctx.getNode(), `The parameter "${parameterLabel(name)}" is empty`, {
+			itemIndex: i,
+		});
+	}
+	return value;
+}
+
+function pathId(ctx: IExecuteFunctions, name: string, i: number): string {
+	return encodeURIComponent(requiredText(ctx, name, i));
 }
 
 function tryParseJson(raw: string): unknown {

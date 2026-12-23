@@ -187,10 +187,7 @@ test('the default idempotency key of a reward redemption meets the 8 character m
 			property.name === 'idempotencyKey' &&
 			property.displayOptions?.show?.operation?.includes('redeemReward'),
 	);
-	const key = field.default
-		.replace(/^=/, '')
-		.replace(/\{\{\s*\$execution\.id\s*\}\}/g, '1')
-		.replace(/\{\{\s*\$itemIndex\s*\}\}/g, '0');
+	const key = redemptionKeyDefault({ 'execution.id': '1', nodeId: 'n', runIndex: 0, itemIndex: 0 });
 	assert.ok(key.length >= 8, `default key "${key}" is shorter than 8 characters`);
 	assert.ok(key.length <= 100);
 	assert.match(field.description, /retr/i);
@@ -231,4 +228,89 @@ test('inbox filters only send what was set and turn unread into 1 or 0', async (
 
 	const one = await execute({ resource: 'inboxTicket', operation: 'get', id: 't-9' });
 	assert.equal(one.calls[0].url, `${BASE}/inbox/tickets/t-9`);
+});
+
+function redemptionKeyDefault(values) {
+	const field = new MemberArea().description.properties.find(
+		(property) =>
+			property.name === 'idempotencyKey' &&
+			property.displayOptions?.show?.operation?.includes('redeemReward'),
+	);
+	return field.default
+		.replace(/^=/, '')
+		.replace(/\{\{\s*\$(execution\.id|nodeId|runIndex|itemIndex)\s*\}\}/g, (_match, name) => String(values[name]));
+}
+
+test('the default idempotency key differs per execution, node, loop run and item', () => {
+	const base = {
+		'execution.id': '42',
+		nodeId: '0f1c2b6e-5d2a-4a55-9d0c-3f9a3f1f7c11',
+		runIndex: 0,
+		itemIndex: 0,
+	};
+	const variants = [
+		base,
+		{ ...base, 'execution.id': '43' },
+		{ ...base, nodeId: '7a1c2b6e-5d2a-4a55-9d0c-3f9a3f1f7c22' },
+		{ ...base, runIndex: 1 },
+		{ ...base, itemIndex: 1 },
+	].map(redemptionKeyDefault);
+	assert.equal(new Set(variants).size, variants.length);
+	const longest = redemptionKeyDefault({ ...base, 'execution.id': '9999999999', runIndex: 99999, itemIndex: 99999 });
+	assert.ok(longest.length <= 100, longest);
+	assert.doesNotMatch(longest, /\{\{/);
+});
+
+test('a missing idempotency key stops the redemption before any request', async () => {
+	for (const idempotencyKey of [undefined, null, '', '   ']) {
+		let requests = 0;
+		await assert.rejects(
+			execute(
+				{ resource: 'affiliate', operation: 'redeemReward', memberId: MEMBER, amount: 500, currency: 'EUR', idempotencyKey },
+				() => {
+					requests += 1;
+					return { data: {} };
+				},
+			),
+			/Idempotency Key/,
+		);
+		assert.equal(requests, 0);
+	}
+});
+
+test('an empty ID stops the request instead of returning the whole list', async () => {
+	const cases = [
+		{ resource: 'affiliate', operation: 'get', id: '' },
+		{ resource: 'affiliate', operation: 'getPayouts', id: undefined },
+		{ resource: 'inboxConversation', operation: 'get', id: ' ' },
+		{ resource: 'inboxTicket', operation: 'get', id: null },
+		{ resource: 'member', operation: 'get', id: '' },
+		{ resource: 'course', operation: 'get', id: '' },
+		{ resource: 'contact', operation: 'get', id: '' },
+		{ resource: 'dataset', operation: 'getRow', datasetId: 'd-1', rowId: '' },
+		{ resource: 'order', operation: 'get', id: '' },
+		{ resource: 'affiliate', operation: 'getClaim', memberId: '' },
+	];
+	for (const parameters of cases) {
+		let requests = 0;
+		await assert.rejects(
+			execute(parameters, () => {
+				requests += 1;
+				return { data: [] };
+			}),
+			/is empty/,
+			JSON.stringify(parameters),
+		);
+		assert.equal(requests, 0);
+	}
+});
+
+test('numeric affiliate codes and IDs from upstream nodes are accepted', async () => {
+	const byCode = await execute({ resource: 'affiliate', operation: 'getByCode', code: 12345 });
+	assert.equal(byCode.calls[0].url, `${BASE}/affiliates/by-code/12345`);
+	const claim = await execute({ resource: 'affiliate', operation: 'setClaim', memberId: MEMBER, code: 12345 });
+	assert.deepEqual(claim.calls[0].body, { affiliate_code: '12345' });
+	await assert.rejects(execute({ resource: 'affiliate', operation: 'getByCode', code: '' }), /is empty/);
+	const encoded = await execute({ resource: 'member', operation: 'get', id: ' a/../b ' });
+	assert.equal(encoded.calls[0].url, `${BASE}/members/a%2F..%2Fb`);
 });

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.3
+
+- **Redeem Reward**: the default idempotency key now also contains the node ID and the run index, so loops, several Redeem Reward nodes in one workflow and repeated AI Agent calls no longer share a key. A missing key stops the item with an error instead of being sent as `undefined`.
+- An empty ID or affiliate code stops the item with a clear error. Before, **Get** with an empty ID returned the first page of the list.
+- Affiliate codes and IDs that arrive as numbers are accepted.
+
 ## 1.1.2
 
 - **Redeem Reward**: the default idempotency key now has the prefix `n8n-redeem-`, so it meets the API minimum of 8 characters on instances with low execution IDs. The field description says to map a stable value for retry-safe redemptions.
